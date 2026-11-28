@@ -1,0 +1,753 @@
+<div id="final-project-ball-sort-live" class="vis-section-stack">
+  <p class="vis-sr-only">Interactive final project ball-sorting robotic arm visualization featuring the three-phase audit, feasibility, and swap-repair finite state machine, multi-axis servo trajectory chart, and 3D Euclidean RGB color classifier explorer.</p>
+
+  <style>
+    #final-project-ball-sort-live .fp-diagram-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+    #final-project-ball-sort-live .fp-node-rect {
+      fill: var(--card);
+      stroke: var(--foreground);
+      stroke-width: 1px;
+      vector-effect: non-scaling-stroke;
+      transition: transform 160ms ease;
+    }
+    #final-project-ball-sort-live .fp-node-active .fp-node-rect {
+      stroke-width: 1.5px;
+    }
+    #final-project-ball-sort-live .fp-wire {
+      fill: none;
+      stroke: var(--muted-foreground);
+      stroke-width: 1px;
+      vector-effect: non-scaling-stroke;
+    }
+    #final-project-ball-sort-live .fp-wire-active {
+      fill: none;
+      stroke: var(--foreground);
+      stroke-width: 1.5px;
+      vector-effect: non-scaling-stroke;
+    }
+    #final-project-ball-sort-live .fp-arm-link {
+      fill: none;
+      stroke: var(--foreground);
+      stroke-width: 3px;
+      stroke-linecap: round;
+      vector-effect: non-scaling-stroke;
+    }
+    #final-project-ball-sort-live .fp-seg-svg {
+      display: block;
+      width: 84px;
+      height: 112px;
+    }
+    #final-project-ball-sort-live .fp-seg-on {
+      fill: var(--orange);
+      stroke: var(--foreground);
+      stroke-width: 0.75px;
+      vector-effect: non-scaling-stroke;
+    }
+    #final-project-ball-sort-live .fp-seg-off {
+      fill: var(--muted);
+      stroke: var(--border);
+      stroke-width: 0.75px;
+      vector-effect: non-scaling-stroke;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #final-project-ball-sort-live .fp-node-rect {
+        transition: none;
+      }
+    }
+  </style>
+
+  <div class="vis-controls">
+    <label class="vis-form-label" for="fp-step-range">
+      <span>Cycle step</span>
+      <output id="fp-step-output" class="vis-form-value" for="fp-step-range">S7: Sensor backoff (70°, 55°, 88°)</output>
+      <input id="fp-step-range" class="vis-form-range" type="range" min="0" max="12" step="1" value="7" />
+    </label>
+    <label class="vis-form-label" for="fp-route-select">
+      <span>Sorted destination bin</span>
+      <select id="fp-route-select" class="vis-form-select">
+        <option value="blue" selected>Slot 3 — Blue (170°)</option>
+        <option value="red">Slot 2 — Red (150°)</option>
+        <option value="green">Slot 1 — Green (130°)</option>
+        <option value="yellow">Slot 0 — Yellow (110°)</option>
+        <option value="reject">Reject bin — Duplicate (0°)</option>
+      </select>
+    </label>
+  </div>
+
+  <div class="vis-grid">
+    <div class="vis-card vis-stat-card">
+      <div class="vis-stat-label">Active FSM state</div>
+      <div id="fp-stat-fsm" class="vis-stat-value">PHASE_1_AUDIT</div>
+    </div>
+    <div class="vis-card vis-stat-card">
+      <div class="vis-stat-label">Pose (Elbow, Forearm, Wrist)</div>
+      <div id="fp-stat-pose" class="vis-stat-value">70°, 55°, 88°</div>
+    </div>
+    <div class="vis-card vis-stat-card">
+      <div class="vis-stat-label">Claw angle (v5 / Integrated)</div>
+      <div id="fp-stat-claw" class="vis-stat-value">170° / 35° Open</div>
+    </div>
+    <div class="vis-card vis-stat-card">
+      <div class="vis-stat-label">Dispenser inventory D</div>
+      <div id="fp-stat-inv" class="vis-stat-value">3 balls</div>
+    </div>
+  </div>
+
+  <div class="vis-column">
+    <div class="vis-chart-meta">
+      <div class="vis-chart-meta-copy">
+        <h3>Ball-sorting FSM and station Turret geometry</h3>
+        <span>Audit, feasibility, and four-step swap dance</span>
+      </div>
+      <div class="vis-legend">
+        <span class="vis-legend-item"><span class="vis-swatch vis-orange"></span>Active phase</span>
+        <span class="vis-legend-item"><span class="vis-swatch vis-blue"></span>Target bin</span>
+      </div>
+    </div>
+    <div id="fp-fsm-container">
+      <svg id="fp-fsm-svg" class="fp-diagram-svg" role="img" aria-label="Interactive ball-sorting finite state machine and turret station layout"></svg>
+    </div>
+  </div>
+
+  <div class="vis-column">
+    <figure class="vis-chart-figure">
+      <div class="vis-chart-meta">
+        <div class="vis-chart-meta-copy">
+          <h3>Multi-axis servo trajectories across sorting cycle</h3>
+          <span>Degrees (0° to 180°) across steps S0–S12</span>
+        </div>
+        <div class="vis-legend">
+          <span class="vis-legend-item"><span class="vis-swatch vis-blue"></span>Base / Elbow (D5/D10)</span>
+          <span class="vis-legend-item"><span class="vis-swatch vis-orange"></span>Lift / Forearm (D6)</span>
+          <span class="vis-legend-item"><span class="vis-swatch vis-purple"></span>Reach / Wrist (D9/D5)</span>
+          <span class="vis-legend-item"><span class="vis-swatch vis-green"></span>Claw gripper (D11/D4)</span>
+        </div>
+      </div>
+      <svg id="fp-traj-chart" class="vis-chart" role="img" aria-label="Multi-axis servo angle trajectory chart from step S0 to S12"></svg>
+    </figure>
+  </div>
+
+  <div class="vis-column">
+    <div class="vis-chart-meta">
+      <div class="vis-chart-meta-copy">
+        <h3>3D Euclidean RGB color classifier explorer</h3>
+        <span>Photoresistor A3 ADC counts under G, R, B strobes</span>
+      </div>
+    </div>
+
+    <div class="vis-controls">
+      <label class="vis-form-label" for="fp-preset-select">
+        <span>Sample ball preset</span>
+        <select id="fp-preset-select" class="vis-form-select">
+          <option value="yellow">Yellow ball sample (760, 790, 460)</option>
+          <option value="green">Green ball sample (740, 430, 450)</option>
+          <option value="red">Red ball sample (410, 770, 400)</option>
+          <option value="blue" selected>Blue ball sample (430, 390, 730)</option>
+          <option value="none">Empty sensor pad (260, 250, 240)</option>
+        </select>
+      </label>
+      <label class="vis-form-label" for="fp-g-range">
+        <span>Green strobe ADC (Pin D8 → A3)</span>
+        <output id="fp-g-output" class="vis-form-value" for="fp-g-range">430</output>
+        <input id="fp-g-range" class="vis-form-range" type="range" min="150" max="950" step="5" value="430" />
+      </label>
+      <label class="vis-form-label" for="fp-r-range">
+        <span>Red strobe ADC (Pin D7 → A3)</span>
+        <output id="fp-r-output" class="vis-form-value" for="fp-r-range">390</output>
+        <input id="fp-r-range" class="vis-form-range" type="range" min="150" max="950" step="5" value="390" />
+      </label>
+      <label class="vis-form-label" for="fp-b-range">
+        <span>Blue strobe ADC (Pin D12 → A3)</span>
+        <output id="fp-b-output" class="vis-form-value" for="fp-b-range">730</output>
+        <input id="fp-b-range" class="vis-form-range" type="range" min="150" max="950" step="5" value="730" />
+      </label>
+    </div>
+
+    <div class="vis-row">
+      <div class="vis-card">
+        <div class="vis-row">
+          <svg id="fp-seg-svg" class="fp-seg-svg" viewBox="0 0 84 112" role="img" aria-label="74HC595 seven-segment display character output"></svg>
+          <div class="vis-column">
+            <div><span class="vis-text-muted">Classified winner:</span> <strong id="fp-cls-name">COLOR_BLUE (Index 3)</strong></div>
+            <div><span class="vis-text-muted">74HC595 byte (LSBFIRST):</span> <code id="fp-cls-byte">0x3E ('b')</code></div>
+            <div><span class="vis-text-muted">Nearest distance squared:</span> <code id="fp-cls-dist">d² = 0</code></div>
+            <div><span class="vis-text-muted">v4 gate (d² ≤ 8000):</span> <span id="fp-cls-gate" class="vis-badge vis-success">Locked (3/3 stable)</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="vis-table-responsive">
+      <table class="vis-table vis-table-sm">
+        <thead>
+          <tr>
+            <th>Calibrated class</th>
+            <th class="vis-text-end">Centroid (G, R, B)</th>
+            <th class="vis-text-end">Squared distance d²</th>
+            <th>7-seg glyph</th>
+            <th class="vis-text-end">v4/v5 holder angle</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="fp-cls-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script data-runtime="d3"></script>
+  <script>
+    (function () {
+      const root = document.getElementById("final-project-ball-sort-live");
+      if (!root) return;
+
+      const stepRange = root.querySelector("#fp-step-range");
+      const stepOutput = root.querySelector("#fp-step-output");
+      const routeSelect = root.querySelector("#fp-route-select");
+      const statFsm = root.querySelector("#fp-stat-fsm");
+      const statPose = root.querySelector("#fp-stat-pose");
+      const statClaw = root.querySelector("#fp-stat-claw");
+      const statInv = root.querySelector("#fp-stat-inv");
+      const fsmContainer = root.querySelector("#fp-fsm-container");
+      const fsmSvg = root.querySelector("#fp-fsm-svg");
+      const trajSvg = root.querySelector("#fp-traj-chart");
+
+      const presetSelect = root.querySelector("#fp-preset-select");
+      const gRange = root.querySelector("#fp-g-range");
+      const rRange = root.querySelector("#fp-r-range");
+      const bRange = root.querySelector("#fp-b-range");
+      const gOutput = root.querySelector("#fp-g-output");
+      const rOutput = root.querySelector("#fp-r-output");
+      const bOutput = root.querySelector("#fp-b-output");
+      const segSvg = root.querySelector("#fp-seg-svg");
+      const clsName = root.querySelector("#fp-cls-name");
+      const clsByte = root.querySelector("#fp-cls-byte");
+      const clsDist = root.querySelector("#fp-cls-dist");
+      const clsGate = root.querySelector("#fp-cls-gate");
+      const clsTbody = root.querySelector("#fp-cls-tbody");
+
+      const numFmt = new Intl.NumberFormat("en-US");
+
+      const routeAngles = {
+        yellow: { angle: 110, label: "Slot 0 Yellow (110°)" },
+        green: { angle: 130, label: "Slot 1 Green (130°)" },
+        red: { angle: 150, label: "Slot 2 Red (150°)" },
+        blue: { angle: 170, label: "Slot 3 Blue (170°)" },
+        reject: { angle: 0, label: "Reject Bin (0°)" }
+      };
+
+      const stepCatalog = [
+        { code: "S0", name: "Boot safe midpoint", fsm: "BOOT_INIT", nodeIdx: 0, base: 90, lift: 90, reach: 90, clawV5: 170, clawInt: 35, inv: 4 },
+        { code: "S1", name: "Home idle park", fsm: "SERIAL_IDLE", nodeIdx: 1, base: 0, lift: 80, reach: 55, clawV5: 170, clawInt: 35, inv: 4 },
+        { code: "S2", name: "Carry transit lift", fsm: "PHASE_3_SEARCH", nodeIdx: 4, base: 20, lift: 170, reach: 170, clawV5: 170, clawInt: 35, inv: 4 },
+        { code: "S3", name: "Dispenser approach", fsm: "PHASE_3_SEARCH", nodeIdx: 4, base: 20, lift: 45, reach: 98, clawV5: 170, clawInt: 35, inv: 4 },
+        { code: "S4", name: "Dispenser grab ball", fsm: "PHASE_3_SEARCH", nodeIdx: 4, base: 20, lift: 45, reach: 98, clawV5: 115, clawInt: 85, inv: 3 },
+        { code: "S5", name: "Lift to carry", fsm: "PHASE_3_SEARCH", nodeIdx: 4, base: 70, lift: 170, reach: 170, clawV5: 115, clawInt: 85, inv: 3 },
+        { code: "S6", name: "Sensor pad place", fsm: "PHASE_1_AUDIT", nodeIdx: 2, base: 70, lift: 45, reach: 98, clawV5: 170, clawInt: 35, inv: 3 },
+        { code: "S7", name: "Sensor backoff (+10°/-10°)", fsm: "PHASE_1_AUDIT", nodeIdx: 2, base: 70, lift: 55, reach: 88, clawV5: 170, clawInt: 35, inv: 3 },
+        { code: "S8", name: "Sensor re-grab", fsm: "PHASE_2_FEASIBILITY", nodeIdx: 3, base: 70, lift: 45, reach: 98, clawV5: 115, clawInt: 85, inv: 3 },
+        { code: "S9", name: "Lift to sort carry", fsm: "PHASE_3_SWAP", nodeIdx: 5, base: null, lift: 170, reach: 170, clawV5: 115, clawInt: 85, inv: 3 },
+        { code: "S10", name: "Holder drop pose", fsm: "PHASE_3_SWAP", nodeIdx: 5, base: null, lift: 45, reach: 98, clawV5: 170, clawInt: 35, inv: 4 },
+        { code: "S11", name: "Lift confirm mesh", fsm: "PHASE_3_SWAP", nodeIdx: 5, base: null, lift: 170, reach: 170, clawV5: 170, clawInt: 35, inv: 4 },
+        { code: "S12", name: "Return home park", fsm: "SERIAL_IDLE", nodeIdx: 1, base: 0, lift: 80, reach: 55, clawV5: 170, clawInt: 35, inv: 4 }
+      ];
+
+      function getStepData(stepIdx, routeKey) {
+        const destAngle = routeAngles[routeKey].angle;
+        return stepCatalog.map(function (s, idx) {
+          const b = s.base === null ? destAngle : s.base;
+          const lift = (idx === 10 && routeKey === "reject") ? 60 : s.lift;
+          const reach = (idx === 10 && routeKey === "reject") ? 80 : s.reach;
+          return {
+            idx: idx,
+            code: s.code,
+            name: s.name,
+            fsm: s.fsm,
+            nodeIdx: s.nodeIdx,
+            base: b,
+            lift: lift,
+            reach: reach,
+            clawV5: s.clawV5,
+            clawInt: s.clawInt,
+            inv: s.inv
+          };
+        });
+      }
+
+      function renderFsmDiagram() {
+        const width = Math.max(300, fsmContainer.clientWidth || 680);
+        const stepIdx = Number(stepRange.value);
+        const routeKey = routeSelect.value;
+        const series = getStepData(stepIdx, routeKey);
+        const cur = series[stepIdx];
+        const compact = width < 520;
+        const height = compact ? 370 : 250;
+
+        fsmSvg.setAttribute("viewBox", "0 0 " + width + " " + height);
+        while (fsmSvg.firstChild) fsmSvg.removeChild(fsmSvg.firstChild);
+
+        const ns = "http://www.w3.org/2000/svg";
+        const defs = document.createElementNS(ns, "defs");
+        const marker = document.createElementNS(ns, "marker");
+        marker.setAttribute("id", "fp-arrow");
+        marker.setAttribute("viewBox", "0 0 10 10");
+        marker.setAttribute("refX", "8");
+        marker.setAttribute("refY", "5");
+        marker.setAttribute("markerWidth", "6");
+        marker.setAttribute("markerHeight", "6");
+        marker.setAttribute("orient", "auto-start-reverse");
+        const mPath = document.createElementNS(ns, "path");
+        mPath.setAttribute("d", "M 0 1 L 8 5 L 0 9 z");
+        mPath.setAttribute("fill", "var(--muted-foreground)");
+        marker.appendChild(mPath);
+        defs.appendChild(marker);
+        fsmSvg.appendChild(defs);
+
+        const fsmNodes = [
+          { id: 0, title: "1. BOOT_INIT", sub: "EEPROM 0xB011C0DE" },
+          { id: 1, title: "2. SERIAL_IDLE", sub: "Cmds t, a, s, r" },
+          { id: 2, title: "3. PHASE_1_AUDIT", sub: "A0..A4 & 3x RGB" },
+          { id: 3, title: "4. FEASIBILITY", sub: "total[c] >= need[c]" },
+          { id: 4, title: "5. DISP_SEARCH", sub: "Pull D: 4 -> 3" },
+          { id: 5, title: "6. SWAP_DANCE", sub: "4-step holder repair" }
+        ];
+
+        const leftW = compact ? width - 16 : Math.floor(width * 0.58);
+        const cols = compact ? 2 : 3;
+        const gapX = 12;
+        const gapY = 16;
+        const boxW = Math.floor((leftW - gapX * (cols - 1)) / cols);
+        const boxH = 54;
+
+        const positions = fsmNodes.map(function (n, i) {
+          const r = Math.floor(i / cols);
+          const c = i % cols;
+          const colIdx = (r === 1 && !compact) ? (2 - c) : c;
+          return {
+            x: 8 + colIdx * (boxW + gapX),
+            y: 12 + r * (boxH + gapY),
+            w: boxW,
+            h: boxH,
+            node: n
+          };
+        });
+
+        const edges = [
+          [0, 1],
+          [1, 2],
+          [2, 3],
+          [3, 4],
+          [4, 5],
+          [5, 1]
+        ];
+
+        edges.forEach(function (pair) {
+          const a = positions[pair[0]];
+          const b = positions[pair[1]];
+          const line = document.createElementNS(ns, "path");
+          let d = "";
+          if (a.y === b.y) {
+            const x1 = a.x < b.x ? a.x + a.w : a.x;
+            const x2 = a.x < b.x ? b.x : b.x + b.w;
+            const y = a.y + a.h / 2;
+            d = "M " + x1 + " " + y + " L " + x2 + " " + y;
+          } else {
+            const x1 = a.x + a.w / 2;
+            const y1 = a.y < b.y ? a.y + a.h : a.y;
+            const x2 = b.x + b.w / 2;
+            const y2 = a.y < b.y ? b.y : b.y + b.h;
+            const midY = Math.round((y1 + y2) / 2);
+            d = "M " + x1 + " " + y1 + " L " + x1 + " " + midY + " L " + x2 + " " + midY + " L " + x2 + " " + y2;
+          }
+          line.setAttribute("d", d);
+          line.setAttribute("class", "fp-wire");
+          line.setAttribute("marker-end", "url(#fp-arrow)");
+          fsmSvg.appendChild(line);
+        });
+
+        positions.forEach(function (p) {
+          const isActive = p.node.id === cur.nodeIdx;
+          const g = document.createElementNS(ns, "g");
+          if (isActive) {
+            g.setAttribute("class", "vis-category-surface vis-orange fp-node-active");
+          }
+
+          const rect = document.createElementNS(ns, "rect");
+          rect.setAttribute("x", p.x);
+          rect.setAttribute("y", p.y);
+          rect.setAttribute("width", p.w);
+          rect.setAttribute("height", p.h);
+          rect.setAttribute("rx", "6");
+          rect.setAttribute("class", "fp-node-rect");
+          g.appendChild(rect);
+
+          const t1 = document.createElementNS(ns, "text");
+          t1.setAttribute("x", p.x + 10);
+          t1.setAttribute("y", p.y + 22);
+          t1.setAttribute("class", "vis-chart-text");
+          t1.setAttribute("fill", "var(--foreground)");
+          t1.setAttribute("font-weight", "500");
+          t1.textContent = p.node.title;
+          g.appendChild(t1);
+
+          const t2 = document.createElementNS(ns, "text");
+          t2.setAttribute("x", p.x + 10);
+          t2.setAttribute("y", p.y + 40);
+          t2.setAttribute("class", "vis-chart-text");
+          t2.setAttribute("fill", "var(--muted-foreground)");
+          t2.textContent = p.node.sub;
+          g.appendChild(t2);
+
+          fsmSvg.appendChild(g);
+        });
+
+        const turretCx = compact ? Math.round(width / 2) : Math.round(leftW + (width - leftW) / 2 + 6);
+        const turretCy = compact ? 335 : 195;
+        const radius = compact ? 95 : Math.min(112, Math.floor((width - leftW) * 0.44));
+
+        const arcPath = document.createElementNS(ns, "path");
+        const xLeft = turretCx - radius;
+        const xRight = turretCx + radius;
+        arcPath.setAttribute("d", "M " + xRight + " " + turretCy + " A " + radius + " " + radius + " 0 0 0 " + xLeft + " " + turretCy);
+        arcPath.setAttribute("class", "fp-wire");
+        arcPath.setAttribute("stroke-dasharray", "3 3");
+        fsmSvg.appendChild(arcPath);
+
+        const stations = [
+          { deg: 0, lbl: "Rej 0°", key: "reject" },
+          { deg: 20, lbl: "Disp 20°", key: "disp" },
+          { deg: 70, lbl: "Sens 70°", key: "sens" },
+          { deg: 110, lbl: "Y 110°", key: "yellow" },
+          { deg: 130, lbl: "G 130°", key: "green" },
+          { deg: 150, lbl: "R 150°", key: "red" },
+          { deg: 170, lbl: "B 170°", key: "blue" }
+        ];
+
+        stations.forEach(function (st) {
+          const rad = (st.deg * Math.PI) / 180;
+          const sx = turretCx + Math.cos(rad) * radius;
+          const sy = turretCy - Math.sin(rad) * radius;
+
+          const isTarget = st.key === routeKey;
+          const stG = document.createElementNS(ns, "g");
+          if (isTarget) {
+            stG.setAttribute("class", "vis-category-surface vis-blue");
+          }
+
+          const dot = document.createElementNS(ns, "circle");
+          dot.setAttribute("cx", sx.toFixed(1));
+          dot.setAttribute("cy", sy.toFixed(1));
+          dot.setAttribute("r", isTarget ? "7" : "5");
+          dot.setAttribute("fill", isTarget ? "var(--blue)" : "var(--card)");
+          dot.setAttribute("stroke", "var(--foreground)");
+          dot.setAttribute("stroke-width", "1.2");
+          stG.appendChild(dot);
+
+          const lbl = document.createElementNS(ns, "text");
+          const lx = turretCx + Math.cos(rad) * (radius + 18);
+          const ly = turretCy - Math.sin(rad) * (radius + 14);
+          lbl.setAttribute("x", lx.toFixed(1));
+          lbl.setAttribute("y", ly.toFixed(1));
+          lbl.setAttribute("text-anchor", "middle");
+          lbl.setAttribute("class", "vis-chart-text");
+          lbl.setAttribute("fill", isTarget ? "var(--foreground)" : "var(--muted-foreground)");
+          lbl.textContent = st.lbl;
+          stG.appendChild(lbl);
+
+          fsmSvg.appendChild(stG);
+        });
+
+        const armRad = (cur.base * Math.PI) / 180;
+        const reachScale = 0.45 + 0.55 * (cur.reach / 170);
+        const tipX = turretCx + Math.cos(armRad) * (radius * reachScale);
+        const tipY = turretCy - Math.sin(armRad) * (radius * reachScale);
+
+        const armLine = document.createElementNS(ns, "line");
+        armLine.setAttribute("x1", turretCx);
+        armLine.setAttribute("y1", turretCy);
+        armLine.setAttribute("x2", tipX.toFixed(1));
+        armLine.setAttribute("y2", tipY.toFixed(1));
+        armLine.setAttribute("class", "fp-arm-link");
+        fsmSvg.appendChild(armLine);
+
+        const baseHub = document.createElementNS(ns, "circle");
+        baseHub.setAttribute("cx", turretCx);
+        baseHub.setAttribute("cy", turretCy);
+        baseHub.setAttribute("r", "7");
+        baseHub.setAttribute("fill", "var(--card)");
+        baseHub.setAttribute("stroke", "var(--foreground)");
+        baseHub.setAttribute("stroke-width", "1.5");
+        fsmSvg.appendChild(baseHub);
+
+        const tipDot = document.createElementNS(ns, "circle");
+        tipDot.setAttribute("cx", tipX.toFixed(1));
+        tipDot.setAttribute("cy", tipY.toFixed(1));
+        tipDot.setAttribute("r", "5");
+        tipDot.setAttribute("fill", "var(--orange)");
+        tipDot.setAttribute("stroke", "var(--foreground)");
+        tipDot.setAttribute("stroke-width", "1.2");
+        fsmSvg.appendChild(tipDot);
+
+        const hubLbl = document.createElementNS(ns, "text");
+        hubLbl.setAttribute("x", turretCx);
+        hubLbl.setAttribute("y", turretCy + 20);
+        hubLbl.setAttribute("text-anchor", "middle");
+        hubLbl.setAttribute("class", "vis-chart-text");
+        hubLbl.setAttribute("fill", "var(--foreground)");
+        hubLbl.textContent = "Turret yaw " + Math.round(cur.base) + "° (" + cur.code + ")";
+        fsmSvg.appendChild(hubLbl);
+      }
+
+      let redrawChart = null;
+      chart.draw(trajSvg, function (size) {
+        redrawChart = function () {
+          if (!size.width || !size.height) return;
+          const stepIdx = Number(stepRange.value);
+          const routeKey = routeSelect.value;
+          const data = getStepData(stepIdx, routeKey);
+
+          const svg = d3.select(trajSvg);
+          svg.selectAll("*").remove();
+
+          const x = d3.scaleLinear().domain([0, 12]);
+          const y = d3.scaleLinear().domain([0, 180]);
+
+          const frame = chart.frame(trajSvg, {
+            x: x,
+            y: y,
+            xTickValues: size.width < 460 ? [0, 2, 4, 6, 8, 10, 12] : d3.range(0, 13),
+            xFormat: function (d) { return "S" + Math.round(d); },
+            yTicks: 5,
+            yFormat: function (d) { return Math.round(d) + "°"; },
+            xLabel: "Cycle step (S0 boot to S12 park)",
+            yLabel: "Servo angle (deg)",
+            yGrid: true
+          });
+          if (!frame) return;
+
+          const guideLine = svg.append("line")
+            .attr("class", "vis-reference-guide")
+            .attr("x1", frame.x(stepIdx))
+            .attr("x2", frame.x(stepIdx))
+            .attr("y1", frame.y0)
+            .attr("y2", frame.y1);
+
+          const seriesSpecs = [
+            { key: "base", label: "Base / Elbow", tone: "vis-blue" },
+            { key: "lift", label: "Lift / Forearm", tone: "vis-orange" },
+            { key: "reach", label: "Reach / Wrist", tone: "vis-purple" },
+            { key: "clawV5", label: "Claw gripper (v5)", tone: "vis-green" }
+          ];
+
+          seriesSpecs.forEach(function (spec) {
+            const lineGen = d3.line()
+              .x(function (d) { return frame.x(d.idx); })
+              .y(function (d) { return frame.y(d[spec.key]); });
+
+            svg.append("path")
+              .datum(data)
+              .attr("class", "vis-line vis-data-series " + spec.tone)
+              .attr("d", lineGen);
+
+            svg.selectAll(".pt-" + spec.key)
+              .data(data)
+              .enter()
+              .append("circle")
+              .attr("class", "vis-mark " + spec.tone)
+              .attr("cx", function (d) { return frame.x(d.idx); })
+              .attr("cy", function (d) { return frame.y(d[spec.key]); })
+              .attr("r", function (d) { return d.idx === stepIdx ? 5.5 : 3.5; })
+              .attr("data-tooltip-label", function (d) { return d.code + " " + spec.label; })
+              .attr("data-tooltip-value", function (d) { return Math.round(d[spec.key]) + "°"; });
+          });
+        };
+        redrawChart();
+      });
+
+      function updateCycleState() {
+        const stepIdx = Number(stepRange.value);
+        const routeKey = routeSelect.value;
+        const data = getStepData(stepIdx, routeKey);
+        const cur = data[stepIdx];
+
+        stepOutput.textContent = cur.code + ": " + cur.name + " (" + cur.base + "°, " + cur.lift + "°, " + cur.reach + "°)";
+        statFsm.textContent = cur.fsm;
+        statPose.textContent = cur.base + "°, " + cur.lift + "°, " + cur.reach + "°";
+        statClaw.textContent = cur.clawV5 + "° / " + cur.clawInt + "° " + (cur.clawV5 === 170 ? "Open" : "Closed");
+        statInv.textContent = cur.inv + " balls";
+
+        renderFsmDiagram();
+        if (redrawChart) redrawChart();
+      }
+
+      const centroids = [
+        { idx: 0, name: "COLOR_YELLOW", short: "Yellow", g: 760, r: 790, b: 460, hex: "0x76", ch: "y", mask: 0x76, angle: "110°" },
+        { idx: 1, name: "COLOR_GREEN", short: "Green", g: 740, r: 430, b: 450, hex: "0xBE", ch: "g", mask: 0xBE, angle: "130°" },
+        { idx: 2, name: "COLOR_RED", short: "Red", g: 410, r: 770, b: 400, hex: "0x0A", ch: "r", mask: 0x0A, angle: "150°" },
+        { idx: 3, name: "COLOR_BLUE", short: "Blue", g: 430, r: 390, b: 730, hex: "0x3E", ch: "b", mask: 0x3E, angle: "170°" },
+        { idx: 4, name: "COLOR_NONE", short: "No Ball", g: 260, r: 250, b: 240, hex: "0xCB", ch: "?", mask: 0xCB, angle: "Retry / 0°" }
+      ];
+
+      function drawSevenSegLsbFirst(mask) {
+        while (segSvg.firstChild) segSvg.removeChild(segSvg.firstChild);
+        const ns = "http://www.w3.org/2000/svg";
+        const bg = document.createElementNS(ns, "rect");
+        bg.setAttribute("x", "2");
+        bg.setAttribute("y", "2");
+        bg.setAttribute("width", "80");
+        bg.setAttribute("height", "108");
+        bg.setAttribute("rx", "8");
+        bg.setAttribute("fill", "var(--card)");
+        bg.setAttribute("stroke", "var(--border)");
+        segSvg.appendChild(bg);
+
+        const segs = [
+          { bit: 7, x: 20, y: 12, w: 40, h: 8 },
+          { bit: 6, x: 58, y: 20, w: 8, h: 32 },
+          { bit: 5, x: 58, y: 58, w: 8, h: 32 },
+          { bit: 4, x: 20, y: 88, w: 40, h: 8 },
+          { bit: 3, x: 14, y: 58, w: 8, h: 32 },
+          { bit: 2, x: 14, y: 20, w: 8, h: 32 },
+          { bit: 1, x: 20, y: 50, w: 40, h: 8 }
+        ];
+
+        segs.forEach(function (s) {
+          const on = Boolean((mask >> s.bit) & 1);
+          const r = document.createElementNS(ns, "rect");
+          r.setAttribute("x", s.x);
+          r.setAttribute("y", s.y);
+          r.setAttribute("width", s.w);
+          r.setAttribute("height", s.h);
+          r.setAttribute("rx", "3");
+          r.setAttribute("class", on ? "fp-seg-on" : "fp-seg-off");
+          segSvg.appendChild(r);
+        });
+      }
+
+      const centroidRows = centroids.map(function (c) {
+        const tr = document.createElement("tr");
+        const tdName = document.createElement("td");
+        tdName.textContent = c.name + " (" + c.idx + ")";
+        const tdCent = document.createElement("td");
+        tdCent.className = "vis-text-end";
+        tdCent.textContent = "(" + c.g + ", " + c.r + ", " + c.b + ")";
+        const tdDist = document.createElement("td");
+        tdDist.className = "vis-text-end";
+        const tdGlyph = document.createElement("td");
+        const codeEl = document.createElement("code");
+        codeEl.textContent = "'" + c.ch + "' (" + c.hex + ")";
+        tdGlyph.appendChild(codeEl);
+        const tdAng = document.createElement("td");
+        tdAng.className = "vis-text-end";
+        tdAng.textContent = c.angle;
+        const tdStat = document.createElement("td");
+        const badge = document.createElement("span");
+        tdStat.appendChild(badge);
+
+        tr.appendChild(tdName);
+        tr.appendChild(tdCent);
+        tr.appendChild(tdDist);
+        tr.appendChild(tdGlyph);
+        tr.appendChild(tdAng);
+        tr.appendChild(tdStat);
+        clsTbody.appendChild(tr);
+
+        return {
+          meta: c,
+          tdDist: tdDist,
+          badge: badge
+        };
+      });
+
+      function updateColorClassifier() {
+        const gVal = Number(gRange.value);
+        const rVal = Number(rRange.value);
+        const bVal = Number(bRange.value);
+
+        gOutput.textContent = String(gVal);
+        rOutput.textContent = String(rVal);
+        bOutput.textContent = String(bVal);
+
+        let bestIdx = 0;
+        let bestDist = Infinity;
+        const dists = centroids.map(function (c, i) {
+          const dg = gVal - c.g;
+          const dr = rVal - c.r;
+          const db = bVal - c.b;
+          const d2 = dg * dg + dr * dr + db * db;
+          if (d2 < bestDist) {
+            bestDist = d2;
+            bestIdx = i;
+          }
+          return d2;
+        });
+
+        const winner = centroids[bestIdx];
+        const withinGate = bestDist <= 8000;
+
+        clsName.textContent = winner.name + " (Index " + winner.idx + ")";
+        clsByte.textContent = winner.hex + " ('" + winner.ch + "')";
+        clsDist.textContent = "d² = " + numFmt.format(bestDist);
+
+        if (withinGate && winner.idx < 4) {
+          clsGate.className = "vis-badge vis-success";
+          clsGate.textContent = "Locked (d² ≤ 8,000)";
+        } else if (winner.idx === 4) {
+          clsGate.className = "vis-badge vis-warn";
+          clsGate.textContent = "Empty pad (COLOR_NONE)";
+        } else {
+          clsGate.className = "vis-badge vis-danger";
+          clsGate.textContent = "Exceeds v4 gate (> 8,000)";
+        }
+
+        drawSevenSegLsbFirst(winner.mask);
+
+        centroidRows.forEach(function (row, i) {
+          const d2 = dists[i];
+          row.tdDist.textContent = numFmt.format(d2);
+          if (i === bestIdx) {
+            row.badge.className = "vis-badge vis-success";
+            row.badge.textContent = "Nearest match";
+          } else {
+            row.badge.className = "vis-badge";
+            row.badge.textContent = "Δ = +" + numFmt.format(d2 - bestDist);
+          }
+        });
+      }
+
+      presetSelect.addEventListener("change", function () {
+        const map = {
+          yellow: [760, 790, 460],
+          green: [740, 430, 450],
+          red: [410, 770, 400],
+          blue: [430, 390, 730],
+          none: [260, 250, 240]
+        };
+        const vals = map[presetSelect.value] || map.blue;
+        gRange.value = String(vals[0]);
+        rRange.value = String(vals[1]);
+        bRange.value = String(vals[2]);
+        updateColorClassifier();
+      });
+
+      stepRange.addEventListener("input", updateCycleState);
+      routeSelect.addEventListener("change", updateCycleState);
+      gRange.addEventListener("input", updateColorClassifier);
+      rRange.addEventListener("input", updateColorClassifier);
+      bRange.addEventListener("input", updateColorClassifier);
+
+      if (typeof ResizeObserver !== "undefined") {
+        const ro = new ResizeObserver(function () {
+          renderFsmDiagram();
+        });
+        ro.observe(fsmContainer);
+      }
+
+      updateCycleState();
+      updateColorClassifier();
+    })();
+  </script>
+</div>

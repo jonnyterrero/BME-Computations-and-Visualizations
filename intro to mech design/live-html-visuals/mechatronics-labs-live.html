@@ -1,0 +1,900 @@
+<div id="mechatronics-labs-live" class="vis-section-stack">
+  <p class="vis-sr-only">Interactive mechatronics labs visualization with four tabs covering four-digit seven-segment multiplexing with the 74HC595 shift register, PWM LED voltage control with the 4.0 volt comparator, HC-SR04 ultrasonic four-zone triggers, and 28BYJ-48 stepper coil phases alongside the KYLEauto trajectory.</p>
+
+  <style>
+    #mechatronics-labs-live .ml-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+    #mechatronics-labs-live .ml-seg-on {
+      fill: var(--orange);
+      stroke: var(--foreground);
+      stroke-width: 0.75px;
+      vector-effect: non-scaling-stroke;
+    }
+    #mechatronics-labs-live .ml-seg-off {
+      fill: var(--muted);
+      stroke: var(--border);
+      stroke-width: 0.75px;
+      vector-effect: non-scaling-stroke;
+    }
+    #mechatronics-labs-live .ml-bit-box {
+      fill: var(--muted);
+      stroke: var(--foreground);
+      stroke-width: 1px;
+      vector-effect: non-scaling-stroke;
+    }
+    #mechatronics-labs-live .ml-bit-high {
+      fill: var(--blue);
+      stroke: var(--foreground);
+      stroke-width: 1px;
+      vector-effect: non-scaling-stroke;
+    }
+  </style>
+
+  <div class="vis-tabs">
+    <input id="ml-tab-7seg" name="ml-view" type="radio" checked />
+    <label for="ml-tab-7seg">7-seg &amp; 74HC595</label>
+    <div class="vis-card">
+      <div class="vis-section-stack">
+        <div class="vis-controls">
+          <label class="vis-form-label" for="ml-lin-range">
+            <span>Stepper linear travel (0000 to 0628 mm, 2 revs @ r = 50 mm)</span>
+            <output id="ml-lin-output" class="vis-form-value" for="ml-lin-range">0628 mm (4096 steps)</output>
+            <input id="ml-lin-range" class="vis-form-range" type="range" min="0" max="628" step="1" value="628" />
+          </label>
+          <label class="vis-form-label" for="ml-slot-select">
+            <span>Active TDM scan slot (1 ms / digit, POV &gt; 250 Hz)</span>
+            <select id="ml-slot-select" class="vis-form-select">
+              <option value="0">Slot 0 — Digit 1 (1000s, Pin D8 LOW)</option>
+              <option value="1" selected>Slot 1 — Digit 2 (100s, Pin D7 LOW)</option>
+              <option value="2">Slot 2 — Digit 3 (10s, Pin D6 LOW)</option>
+              <option value="3">Slot 3 — Digit 4 (1s, Pin D5 LOW)</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="vis-column">
+          <div class="vis-chart-meta">
+            <div class="vis-chart-meta-copy">
+              <h3>4-digit TDM seven-segment display and 74HC595 SIPO register</h3>
+              <span>Pins D2 LATCH, D3 DATA, D4 CLOCK</span>
+            </div>
+            <div class="vis-legend">
+              <span class="vis-legend-item"><span class="vis-swatch vis-orange"></span>Lit segment (Anode HIGH)</span>
+              <span class="vis-legend-item"><span class="vis-swatch vis-blue"></span>Shift bit = 1</span>
+            </div>
+          </div>
+          <div id="ml-7seg-container">
+            <svg id="ml-7seg-svg" class="ml-svg" role="img" aria-label="Four-digit seven-segment display and 74HC595 8-bit shift register state"></svg>
+          </div>
+        </div>
+
+        <div class="vis-table-responsive">
+          <table class="vis-table vis-table-sm">
+            <thead>
+              <tr>
+                <th>TDM digit slot</th>
+                <th>Common cathode pin</th>
+                <th class="vis-text-end">Displayed digit</th>
+                <th>SEGMENT_TABLE hex</th>
+                <th>8-bit pattern (DP..A)</th>
+                <th>Multiplex state</th>
+              </tr>
+            </thead>
+            <tbody id="ml-7seg-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <input id="ml-tab-pwm" name="ml-view" type="radio" />
+    <label for="ml-tab-pwm">PWM &amp; 4.0V comparator</label>
+    <div class="vis-card">
+      <div class="vis-section-stack">
+        <div class="vis-controls">
+          <label class="vis-form-label" for="ml-adc-range">
+            <span>Potentiometer A0 reading (0 to 1023 ADC counts)</span>
+            <output id="ml-adc-output" class="vis-form-value" for="ml-adc-range">ADC 860 (4.20 V)</output>
+            <input id="ml-adc-range" class="vis-form-range" type="range" min="0" max="1023" step="1" value="860" />
+          </label>
+        </div>
+
+        <div class="vis-column">
+          <figure class="vis-chart-figure">
+            <div class="vis-chart-meta">
+              <div class="vis-chart-meta-copy">
+                <h3>Hardware PWM square wave and triangular breathing ramp</h3>
+                <span>V_eff = D × 5.0V and 4.00V (ADC 819) threshold</span>
+              </div>
+              <div class="vis-legend">
+                <span class="vis-legend-item"><span class="vis-swatch vis-yellow"></span>Yellow D9 PWM wave</span>
+                <span class="vis-legend-item"><span class="vis-swatch vis-purple"></span>Breathing ramp (0–204 cap)</span>
+              </div>
+            </div>
+            <svg id="ml-pwm-chart" class="vis-chart" role="img" aria-label="PWM square wave and breathing ramp chart"></svg>
+          </figure>
+        </div>
+
+        <div class="vis-table-responsive">
+          <table class="vis-table vis-table-sm">
+            <thead>
+              <tr>
+                <th>LED channel &amp; pin</th>
+                <th>Control law (PWM_LED_Voltage_Control.ino)</th>
+                <th class="vis-text-end">PWM duty (0–255)</th>
+                <th class="vis-text-end">Effective voltage V_eff</th>
+                <th>Comparator status</th>
+              </tr>
+            </thead>
+            <tbody id="ml-pwm-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <input id="ml-tab-sonar" name="ml-view" type="radio" />
+    <label for="ml-tab-sonar">HC-SR04 ultrasonic</label>
+    <div class="vis-card">
+      <div class="vis-section-stack">
+        <div class="vis-controls">
+          <label class="vis-form-label" for="ml-dist-range">
+            <span>Target distance d from HC-SR04 sensor (cm)</span>
+            <output id="ml-dist-output" class="vis-form-value" for="ml-dist-range">7.5 cm (75 mm | 441 µs echo)</output>
+            <input id="ml-dist-range" class="vis-form-range" type="range" min="2" max="42" step="0.5" value="7.5" />
+          </label>
+        </div>
+
+        <div class="vis-column">
+          <div class="vis-chart-meta">
+            <div class="vis-chart-meta-copy">
+              <h3>HC-SR04 acoustic time-of-flight and 4-zone spatial map</h3>
+              <span>10 µs TRIG, 40 kHz burst, and ECHO duration</span>
+            </div>
+            <div class="vis-legend">
+              <span class="vis-legend-item"><span class="vis-swatch vis-orange"></span>Active target zone</span>
+              <span class="vis-legend-item"><span class="vis-swatch vis-blue"></span>Acoustic echo pulse</span>
+            </div>
+          </div>
+          <div id="ml-sonar-container">
+            <svg id="ml-sonar-svg" class="ml-svg" role="img" aria-label="HC-SR04 ultrasonic four-zone map and echo pulse duration diagram"></svg>
+          </div>
+        </div>
+
+        <div class="vis-table-responsive">
+          <table class="vis-table vis-table-sm">
+            <thead>
+              <tr>
+                <th>Subsystem / sketch</th>
+                <th>Active zone rule</th>
+                <th>LED output state</th>
+                <th class="vis-text-end">Servo D9 command</th>
+              </tr>
+            </thead>
+            <tbody id="ml-sonar-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <input id="ml-tab-stepper" name="ml-view" type="radio" />
+    <label for="ml-tab-stepper">28BYJ-48 &amp; KYLEauto</label>
+    <div class="vis-card">
+      <div class="vis-section-stack">
+        <div class="vis-controls">
+          <label class="vis-form-label" for="ml-phase-range">
+            <span>28BYJ-48 micro-step phase index (0 to 7)</span>
+            <output id="ml-phase-output" class="vis-form-value" for="ml-phase-range">Phase 1 — Half: D9+D10 | Wave: D10</output>
+            <input id="ml-phase-range" class="vis-form-range" type="range" min="0" max="7" step="1" value="1" />
+          </label>
+        </div>
+
+        <div class="vis-table-responsive">
+          <table class="vis-table vis-table-sm">
+            <thead>
+              <tr>
+                <th>Excitation mode</th>
+                <th class="vis-text-end">Active phase</th>
+                <th class="vis-text-end">IN1 (D9)</th>
+                <th class="vis-text-end">IN2 (D10)</th>
+                <th class="vis-text-end">IN3 (D11)</th>
+                <th class="vis-text-end">IN4 (D12)</th>
+                <th>Rotor behavior (@ 2 ms/step = 14.65 RPM)</th>
+              </tr>
+            </thead>
+            <tbody id="ml-stepper-tbody"></tbody>
+          </table>
+        </div>
+
+        <div class="vis-column">
+          <figure class="vis-chart-figure">
+            <div class="vis-chart-meta">
+              <div class="vis-chart-meta-copy">
+                <h3>KYLEauto 4-DOF autonomous grab and return timeline (20.53 s)</h3>
+                <span>Hardware PWM pins D3, D5, D6, D9 with 800 ms pauses</span>
+              </div>
+              <div class="vis-legend">
+                <span class="vis-legend-item"><span class="vis-swatch vis-blue"></span>waistS (D3)</span>
+                <span class="vis-legend-item"><span class="vis-swatch vis-orange"></span>shoulderS (D5)</span>
+                <span class="vis-legend-item"><span class="vis-swatch vis-green"></span>wristS (D6)</span>
+                <span class="vis-legend-item"><span class="vis-swatch vis-purple"></span>clawS (D9)</span>
+              </div>
+            </div>
+            <svg id="ml-kyle-chart" class="vis-chart" role="img" aria-label="KYLEauto 10-stage autonomous grab and return servo angle trajectory chart"></svg>
+          </figure>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script data-runtime="d3"></script>
+  <script>
+    (function () {
+      const root = document.getElementById("mechatronics-labs-live");
+      if (!root) return;
+
+      const SEGMENT_TABLE = [
+        { d: 0, mask: 0x3F, hex: "0x3F", bin: "0b00111111" },
+        { d: 1, mask: 0x06, hex: "0x06", bin: "0b00000110" },
+        { d: 2, mask: 0x5B, hex: "0x5B", bin: "0b01011011" },
+        { d: 3, mask: 0x4F, hex: "0x4F", bin: "0b01001111" },
+        { d: 4, mask: 0x66, hex: "0x66", bin: "0b01100110" },
+        { d: 5, mask: 0x6D, hex: "0x6D", bin: "0b01101101" },
+        { d: 6, mask: 0x7D, hex: "0x7D", bin: "0b01111101" },
+        { d: 7, mask: 0x07, hex: "0x07", bin: "0b00000111" },
+        { d: 8, mask: 0x7F, hex: "0x7F", bin: "0b01111111" },
+        { d: 9, mask: 0x6F, hex: "0x6F", bin: "0b01101111" }
+      ];
+
+      const linRange = root.querySelector("#ml-lin-range");
+      const linOutput = root.querySelector("#ml-lin-output");
+      const slotSelect = root.querySelector("#ml-slot-select");
+      const segContainer = root.querySelector("#ml-7seg-container");
+      const segSvg = root.querySelector("#ml-7seg-svg");
+      const segTbody = root.querySelector("#ml-7seg-tbody");
+
+      const slotMeta = [
+        { slot: 0, label: "Slot 0 (1000s)", pin: "Pin D8" },
+        { slot: 1, label: "Slot 1 (100s)", pin: "Pin D7" },
+        { slot: 2, label: "Slot 2 (10s)", pin: "Pin D6" },
+        { slot: 3, label: "Slot 3 (1s)", pin: "Pin D5" }
+      ];
+
+      const segTableRows = slotMeta.map(function (m) {
+        const tr = document.createElement("tr");
+        const tdSlot = document.createElement("td");
+        tdSlot.textContent = m.label;
+        const tdPin = document.createElement("td");
+        const tdDig = document.createElement("td");
+        tdDig.className = "vis-text-end";
+        const tdHex = document.createElement("td");
+        const tdBin = document.createElement("td");
+        const tdStat = document.createElement("td");
+        const badge = document.createElement("span");
+        tdStat.appendChild(badge);
+        tr.appendChild(tdSlot);
+        tr.appendChild(tdPin);
+        tr.appendChild(tdDig);
+        tr.appendChild(tdHex);
+        tr.appendChild(tdBin);
+        tr.appendChild(tdStat);
+        segTbody.appendChild(tr);
+        return { meta: m, tdPin: tdPin, tdDig: tdDig, tdHex: tdHex, tdBin: tdBin, badge: badge };
+      });
+
+      function renderSevenSegTab() {
+        const mm = Number(linRange.value);
+        const steps = Math.round((mm / 314.159) * 2048);
+        const activeSlot = Number(slotSelect.value);
+        linOutput.textContent = String(mm).padStart(4, "0") + " mm (" + steps + " steps)";
+
+        const digits = [
+          Math.floor(mm / 1000) % 10,
+          Math.floor(mm / 100) % 10,
+          Math.floor(mm / 10) % 10,
+          mm % 10
+        ];
+
+        segTableRows.forEach(function (r, idx) {
+          const dVal = digits[idx];
+          const entry = SEGMENT_TABLE[dVal];
+          const isActive = idx === activeSlot;
+          r.tdPin.textContent = r.meta.pin + (isActive ? " = LOW (0V)" : " = HIGH (5V)");
+          r.tdDig.textContent = String(dVal);
+          r.tdHex.textContent = entry.hex;
+          r.tdBin.textContent = entry.bin;
+          r.badge.className = isActive ? "vis-badge vis-success" : "vis-badge";
+          r.badge.textContent = isActive ? "Active strobe" : "Blanked";
+        });
+
+        const width = Math.max(300, segContainer.clientWidth || 640);
+        const height = 175;
+        segSvg.setAttribute("viewBox", "0 0 " + width + " " + height);
+        while (segSvg.firstChild) segSvg.removeChild(segSvg.firstChild);
+
+        const ns = "http://www.w3.org/2000/svg";
+        const digW = Math.min(54, Math.floor((width - 60) / 8.5));
+        const digH = 82;
+        const startX = 12;
+        const startY = 24;
+
+        digits.forEach(function (dVal, idx) {
+          const x0 = startX + idx * (digW + 10);
+          const y0 = startY;
+          const isAct = idx === activeSlot;
+          const mask = SEGMENT_TABLE[dVal].mask;
+
+          const frameRect = document.createElementNS(ns, "rect");
+          frameRect.setAttribute("x", x0);
+          frameRect.setAttribute("y", y0);
+          frameRect.setAttribute("width", digW);
+          frameRect.setAttribute("height", digH);
+          frameRect.setAttribute("rx", "6");
+          frameRect.setAttribute("fill", "var(--card)");
+          frameRect.setAttribute("stroke", isAct ? "var(--foreground)" : "var(--border)");
+          frameRect.setAttribute("stroke-width", isAct ? "1.5" : "1");
+          segSvg.appendChild(frameRect);
+
+          const t = Math.max(4, Math.floor(digW * 0.13));
+          const segBoxes = [
+            { bit: 0, x: x0 + t + 3, y: y0 + 7, w: digW - 2 * t - 6, h: t },
+            { bit: 1, x: x0 + digW - t - 4, y: y0 + 7 + t, w: t, h: Math.floor(digH / 2) - t - 6 },
+            { bit: 2, x: x0 + digW - t - 4, y: y0 + Math.floor(digH / 2) + 2, w: t, h: Math.floor(digH / 2) - t - 9 },
+            { bit: 3, x: x0 + t + 3, y: y0 + digH - t - 7, w: digW - 2 * t - 6, h: t },
+            { bit: 4, x: x0 + 4, y: y0 + Math.floor(digH / 2) + 2, w: t, h: Math.floor(digH / 2) - t - 9 },
+            { bit: 5, x: x0 + 4, y: y0 + 7 + t, w: t, h: Math.floor(digH / 2) - t - 6 },
+            { bit: 6, x: x0 + t + 3, y: y0 + Math.floor(digH / 2) - Math.floor(t / 2), w: digW - 2 * t - 6, h: t }
+          ];
+
+          segBoxes.forEach(function (sb) {
+            const lit = Boolean((mask >> sb.bit) & 1);
+            const sr = document.createElementNS(ns, "rect");
+            sr.setAttribute("x", sb.x);
+            sr.setAttribute("y", sb.y);
+            sr.setAttribute("width", Math.max(4, sb.w));
+            sr.setAttribute("height", Math.max(4, sb.h));
+            sr.setAttribute("rx", "2");
+            sr.setAttribute("class", lit ? "ml-seg-on" : "ml-seg-off");
+            if (!isAct && lit) {
+              sr.setAttribute("opacity", "0.35");
+            }
+            segSvg.appendChild(sr);
+          });
+
+          const cap = document.createElementNS(ns, "text");
+          cap.setAttribute("x", x0 + digW / 2);
+          cap.setAttribute("y", y0 + digH + 18);
+          cap.setAttribute("text-anchor", "middle");
+          cap.setAttribute("class", "vis-chart-text");
+          cap.setAttribute("fill", isAct ? "var(--foreground)" : "var(--muted-foreground)");
+          cap.textContent = "D" + (8 - idx) + (isAct ? " LOW" : " HIGH");
+          segSvg.appendChild(cap);
+        });
+
+        const activeMask = SEGMENT_TABLE[digits[activeSlot]].mask;
+        const regStartX = startX + 4 * (digW + 10) + 14;
+        const availW = width - regStartX - 10;
+        if (availW > 120) {
+          const cellW = Math.floor(availW / 8) - 3;
+          const bitNames = ["Q7:DP", "Q6:G", "Q5:F", "Q4:E", "Q3:D", "Q2:C", "Q1:B", "Q0:A"];
+
+          const regTitle = document.createElementNS(ns, "text");
+          regTitle.setAttribute("x", regStartX);
+          regTitle.setAttribute("y", startY + 12);
+          regTitle.setAttribute("class", "vis-chart-text");
+          regTitle.setAttribute("fill", "var(--foreground)");
+          regTitle.textContent = "74HC595 Latch Register (Slot " + activeSlot + " = " + SEGMENT_TABLE[digits[activeSlot]].hex + ")";
+          segSvg.appendChild(regTitle);
+
+          for (let b = 0; b < 8; b++) {
+            const bitIdx = 7 - b;
+            const isOne = Boolean((activeMask >> bitIdx) & 1);
+            const bx = regStartX + b * (cellW + 3);
+            const by = startY + 24;
+
+            const br = document.createElementNS(ns, "rect");
+            br.setAttribute("x", bx);
+            br.setAttribute("y", by);
+            br.setAttribute("width", cellW);
+            br.setAttribute("height", 44);
+            br.setAttribute("rx", "4");
+            br.setAttribute("class", isOne ? "ml-bit-high" : "ml-bit-box");
+            segSvg.appendChild(br);
+
+            const bt = document.createElementNS(ns, "text");
+            bt.setAttribute("x", bx + cellW / 2);
+            bt.setAttribute("y", by + 26);
+            bt.setAttribute("text-anchor", "middle");
+            bt.setAttribute("class", "vis-chart-text");
+            bt.setAttribute("fill", isOne ? "var(--background)" : "var(--foreground)");
+            bt.textContent = isOne ? "1" : "0";
+            segSvg.appendChild(bt);
+
+            const bl = document.createElementNS(ns, "text");
+            bl.setAttribute("x", bx + cellW / 2);
+            bl.setAttribute("y", by + 62);
+            bl.setAttribute("text-anchor", "middle");
+            bl.setAttribute("class", "vis-chart-text");
+            bl.setAttribute("fill", "var(--muted-foreground)");
+            bl.textContent = bitNames[b].split(":")[1];
+            segSvg.appendChild(bl);
+          }
+        }
+      }
+
+      linRange.addEventListener("input", renderSevenSegTab);
+      slotSelect.addEventListener("change", renderSevenSegTab);
+
+      const adcRange = root.querySelector("#ml-adc-range");
+      const adcOutput = root.querySelector("#ml-adc-output");
+      const pwmChartSvg = root.querySelector("#ml-pwm-chart");
+      const pwmTbody = root.querySelector("#ml-pwm-tbody");
+
+      const pwmChannels = [
+        { name: "Yellow LED (Pin D9)", law: "map(ADC, 0, 1023, 0, 255)" },
+        { name: "Green LED (Pin D6)", law: "255 if ADC < 819 else 0" },
+        { name: "Red LED (Pin D3)", law: "250 ms alt flash if ADC ≥ 819" },
+        { name: "Blue LED (Pin D5)", law: "250 ms alt flash (180° out of phase)" }
+      ];
+
+      const pwmRows = pwmChannels.map(function (c) {
+        const tr = document.createElement("tr");
+        const tdName = document.createElement("td");
+        tdName.textContent = c.name;
+        const tdLaw = document.createElement("td");
+        tdLaw.textContent = c.law;
+        const tdPwm = document.createElement("td");
+        tdPwm.className = "vis-text-end";
+        const tdVeff = document.createElement("td");
+        tdVeff.className = "vis-text-end";
+        const tdStat = document.createElement("td");
+        const badge = document.createElement("span");
+        tdStat.appendChild(badge);
+        tr.appendChild(tdName);
+        tr.appendChild(tdLaw);
+        tr.appendChild(tdPwm);
+        tr.appendChild(tdVeff);
+        tr.appendChild(tdStat);
+        pwmTbody.appendChild(tr);
+        return { tdPwm: tdPwm, tdVeff: tdVeff, badge: badge };
+      });
+
+      let redrawPwmChart = null;
+      chart.draw(pwmChartSvg, function (size) {
+        redrawPwmChart = function () {
+          if (!size.width || !size.height) return;
+          const adc = Number(adcRange.value);
+          const duty = adc / 1023;
+          const vEff = duty * 5.0;
+
+          const svg = d3.select(pwmChartSvg);
+          svg.selectAll("*").remove();
+
+          const x = d3.scaleLinear().domain([0, 3.0]);
+          const y = d3.scaleLinear().domain([0, 5.2]);
+
+          const frame = chart.frame(pwmChartSvg, {
+            x: x,
+            y: y,
+            xTicks: 6,
+            xFormat: function (d) { return d.toFixed(1) + "T"; },
+            yTicks: 5,
+            yFormat: function (d) { return d.toFixed(1) + "V"; },
+            xLabel: "Normalized timer cycles T (490 Hz on D3/D9, 976 Hz on D5/D6)",
+            yLabel: "Pin voltage (V)",
+            yGrid: true
+          });
+          if (!frame) return;
+
+          const pts = [];
+          for (let i = 0; i <= 300; i++) {
+            const t = (i / 300) * 3.0;
+            const ph = t % 1.0;
+            const sq = duty >= 0.999 ? 5.0 : (duty <= 0.001 ? 0.0 : (ph < duty ? 5.0 : 0.0));
+            const triPhase = (t / 1.5) % 1.0;
+            const triV = 4.0 * (1.0 - Math.abs(2.0 * triPhase - 1.0));
+            pts.push({ t: t, sq: sq, triV: triV });
+          }
+
+          svg.append("line")
+            .attr("class", "vis-reference-guide")
+            .attr("x1", frame.x0)
+            .attr("x2", frame.x1)
+            .attr("y1", frame.y(4.0))
+            .attr("y2", frame.y(4.0));
+
+          svg.append("line")
+            .attr("class", "vis-reference-guide")
+            .attr("x1", frame.x0)
+            .attr("x2", frame.x1)
+            .attr("y1", frame.y(vEff))
+            .attr("y2", frame.y(vEff));
+
+          const sqLine = d3.line()
+            .x(function (d) { return frame.x(d.t); })
+            .y(function (d) { return frame.y(d.sq); });
+
+          svg.append("path")
+            .datum(pts)
+            .attr("class", "vis-line vis-data-series vis-yellow")
+            .attr("d", sqLine);
+
+          const triLine = d3.line()
+            .x(function (d) { return frame.x(d.t); })
+            .y(function (d) { return frame.y(d.triV); });
+
+          svg.append("path")
+            .datum(pts)
+            .attr("class", "vis-line vis-data-series vis-purple")
+            .attr("d", triLine);
+        };
+        redrawPwmChart();
+      });
+
+      function updatePwmTab() {
+        const adc = Number(adcRange.value);
+        const vIn = (adc / 1023) * 5.0;
+        const yellowPwm = Math.round((adc * 255) / 1023);
+        const alarm = adc >= 819;
+
+        adcOutput.textContent = "ADC " + adc + " (" + vIn.toFixed(2) + " V)" + (alarm ? " — ≥ 4.0V Alarm" : " — Normal < 4.0V");
+
+        const states = [
+          { pwm: yellowPwm, v: (yellowPwm / 255) * 5.0, badgeCls: "vis-badge vis-warn", text: "Linear dimmer" },
+          { pwm: alarm ? 0 : 255, v: alarm ? 0.0 : 5.0, badgeCls: alarm ? "vis-badge" : "vis-badge vis-success", text: alarm ? "OFF (≥ 4.0V)" : "Steady ON" },
+          { pwm: alarm ? 255 : 0, v: alarm ? 2.5 : 0.0, badgeCls: alarm ? "vis-badge vis-danger" : "vis-badge", text: alarm ? "250 ms strobe ON" : "OFF (< 4.0V)" },
+          { pwm: alarm ? 255 : 0, v: alarm ? 2.5 : 0.0, badgeCls: alarm ? "vis-badge vis-accent" : "vis-badge", text: alarm ? "250 ms alt strobe" : "OFF (< 4.0V)" }
+        ];
+
+        pwmRows.forEach(function (r, i) {
+          const st = states[i];
+          r.tdPwm.textContent = String(st.pwm);
+          r.tdVeff.textContent = st.v.toFixed(2) + " V";
+          r.badge.className = st.badgeCls;
+          r.badge.textContent = st.text;
+        });
+
+        if (redrawPwmChart) redrawPwmChart();
+      }
+
+      adcRange.addEventListener("input", updatePwmTab);
+
+      const distRange = root.querySelector("#ml-dist-range");
+      const distOutput = root.querySelector("#ml-dist-output");
+      const sonarContainer = root.querySelector("#ml-sonar-container");
+      const sonarSvg = root.querySelector("#ml-sonar-svg");
+      const sonarTbody = root.querySelector("#ml-sonar-tbody");
+
+      const sonarConfigs = [
+        { name: "ultrasonic_distance_triggers.ino" },
+        { name: "ultrasonic_servo_led.ino (Lab 2 Final)" },
+        { name: "WIRING.md Cumulative Bar (D3, D5, D6)" }
+      ];
+
+      const sonarRows = sonarConfigs.map(function (c) {
+        const tr = document.createElement("tr");
+        const tdName = document.createElement("td");
+        tdName.textContent = c.name;
+        const tdZone = document.createElement("td");
+        const tdLed = document.createElement("td");
+        const tdSrv = document.createElement("td");
+        tdSrv.className = "vis-text-end";
+        tr.appendChild(tdName);
+        tr.appendChild(tdZone);
+        tr.appendChild(tdLed);
+        tr.appendChild(tdSrv);
+        sonarTbody.appendChild(tr);
+        return { tdZone: tdZone, tdLed: tdLed, tdSrv: tdSrv };
+      });
+
+      function renderSonarTab() {
+        const dCm = Number(distRange.value);
+        const dMm = Math.round(dCm * 10);
+        const echoUs = Math.round((dCm * 2) / 0.034);
+        distOutput.textContent = dCm.toFixed(1) + " cm (" + dMm + " mm | " + echoUs + " µs echo)";
+
+        let zoneIdx = 3;
+        if (dCm < 10) zoneIdx = 0;
+        else if (dCm < 20) zoneIdx = 1;
+        else if (dCm < 30) zoneIdx = 2;
+
+        const zoneNames = [
+          "Zone 1: < 10 cm (Critical)",
+          "Zone 2: 10–20 cm (Warning)",
+          "Zone 3: 20–30 cm (Deadband)",
+          "Zone 4: ≥ 30 cm (Safe)"
+        ];
+        const ledStates = [
+          "Red D2 blinks @ 300 ms",
+          "Yellow D3 blinks @ 300 ms",
+          "All LEDs OFF (D2, D3, D4 LOW)",
+          "Green D4 steady HIGH"
+        ];
+        const cumLeds = [
+          "D3 ON | D5 OFF | D6 OFF",
+          "D3 ON | D5 ON | D6 OFF",
+          "D3 ON | D5 ON | D6 ON",
+          "All OFF (> 300 mm)"
+        ];
+        const srvTriggers = ["30° alert", "90° neutral", "90° neutral", "90° neutral"];
+        const srvFull = ["Sweep 0° ↔ 180° (±10°)", "180° (SERVO_MAX)", "90° midpoint", "90° midpoint"];
+
+        sonarRows[0].tdZone.textContent = zoneNames[zoneIdx];
+        sonarRows[0].tdLed.textContent = ledStates[zoneIdx];
+        sonarRows[0].tdSrv.textContent = srvTriggers[zoneIdx];
+
+        sonarRows[1].tdZone.textContent = zoneNames[zoneIdx];
+        sonarRows[1].tdLed.textContent = ledStates[zoneIdx];
+        sonarRows[1].tdSrv.textContent = srvFull[zoneIdx];
+
+        sonarRows[2].tdZone.textContent = dMm <= 300 ? "≤ " + ((zoneIdx + 1) * 100) + " mm" : "> 300 mm";
+        sonarRows[2].tdLed.textContent = cumLeds[zoneIdx];
+        sonarRows[2].tdSrv.textContent = "N/A";
+
+        const width = Math.max(300, sonarContainer.clientWidth || 640);
+        const height = 140;
+        sonarSvg.setAttribute("viewBox", "0 0 " + width + " " + height);
+        while (sonarSvg.firstChild) sonarSvg.removeChild(sonarSvg.firstChild);
+
+        const ns = "http://www.w3.org/2000/svg";
+        const padL = 16;
+        const padR = 16;
+        const barW = width - padL - padR;
+
+        const zones = [
+          { x0: 0, x1: 10, label: "Z1 <10cm" },
+          { x0: 10, x1: 20, label: "Z2 10–20cm" },
+          { x0: 20, x1: 30, label: "Z3 20–30cm" },
+          { x0: 30, x1: 45, label: "Z4 ≥30cm" }
+        ];
+
+        zones.forEach(function (z, idx) {
+          const zx = padL + (z.x0 / 45) * barW;
+          const zw = ((z.x1 - z.x0) / 45) * barW;
+          const g = document.createElementNS(ns, "g");
+          if (idx === zoneIdx) {
+            g.setAttribute("class", "vis-category-surface vis-orange");
+          }
+
+          const r = document.createElementNS(ns, "rect");
+          r.setAttribute("x", zx.toFixed(1));
+          r.setAttribute("y", "22");
+          r.setAttribute("width", zw.toFixed(1));
+          r.setAttribute("height", "44");
+          r.setAttribute("rx", "4");
+          r.setAttribute("fill", idx === zoneIdx ? "var(--orange)" : "var(--card)");
+          r.setAttribute("stroke", "var(--foreground)");
+          r.setAttribute("stroke-width", idx === zoneIdx ? "1.5" : "1");
+          g.appendChild(r);
+
+          const t = document.createElementNS(ns, "text");
+          t.setAttribute("x", (zx + zw / 2).toFixed(1));
+          t.setAttribute("y", "48");
+          t.setAttribute("text-anchor", "middle");
+          t.setAttribute("class", "vis-chart-text");
+          t.setAttribute("fill", idx === zoneIdx ? "var(--background)" : "var(--foreground)");
+          t.textContent = z.label;
+          g.appendChild(t);
+
+          sonarSvg.appendChild(g);
+        });
+
+        const markerX = padL + (Math.min(45, dCm) / 45) * barW;
+        const mCircle = document.createElementNS(ns, "circle");
+        mCircle.setAttribute("cx", markerX.toFixed(1));
+        mCircle.setAttribute("cy", "44");
+        mCircle.setAttribute("r", "7");
+        mCircle.setAttribute("fill", "var(--background)");
+        mCircle.setAttribute("stroke", "var(--foreground)");
+        mCircle.setAttribute("stroke-width", "2");
+        sonarSvg.appendChild(mCircle);
+
+        const echoBarW = Math.min(barW, (echoUs / 2600) * barW);
+        const echoTrack = document.createElementNS(ns, "rect");
+        echoTrack.setAttribute("x", padL);
+        echoTrack.setAttribute("y", "92");
+        echoTrack.setAttribute("width", barW);
+        echoTrack.setAttribute("height", "18");
+        echoTrack.setAttribute("rx", "4");
+        echoTrack.setAttribute("fill", "var(--muted)");
+        echoTrack.setAttribute("stroke", "var(--border)");
+        sonarSvg.appendChild(echoTrack);
+
+        const echoFill = document.createElementNS(ns, "rect");
+        echoFill.setAttribute("x", padL);
+        echoFill.setAttribute("y", "92");
+        echoFill.setAttribute("width", Math.max(8, echoBarW).toFixed(1));
+        echoFill.setAttribute("height", "18");
+        echoFill.setAttribute("rx", "4");
+        echoFill.setAttribute("fill", "var(--blue)");
+        sonarSvg.appendChild(echoFill);
+
+        const echoTxt = document.createElementNS(ns, "text");
+        echoTxt.setAttribute("x", padL);
+        echoTxt.setAttribute("y", "86");
+        echoTxt.setAttribute("class", "vis-chart-text");
+        echoTxt.setAttribute("fill", "var(--foreground)");
+        echoTxt.textContent = "ECHO pulseIn(HIGH) = " + echoUs + " µs  →  d = (" + echoUs + " × 0.034) / 2 = " + dCm.toFixed(1) + " cm";
+        sonarSvg.appendChild(echoTxt);
+      }
+
+      distRange.addEventListener("input", renderSonarTab);
+
+      const phaseRange = root.querySelector("#ml-phase-range");
+      const phaseOutput = root.querySelector("#ml-phase-output");
+      const stepperTbody = root.querySelector("#ml-stepper-tbody");
+      const kyleChartSvg = root.querySelector("#ml-kyle-chart");
+
+      const HALF_SEQ = [
+        [1, 0, 0, 0],
+        [1, 1, 0, 0],
+        [0, 1, 0, 0],
+        [0, 1, 1, 0],
+        [0, 0, 1, 0],
+        [0, 0, 1, 1],
+        [0, 0, 0, 1],
+        [1, 0, 0, 1]
+      ];
+      const WAVE_SEQ = [
+        [1, 0, 0, 0],
+        [0, 1, 0, 0],
+        [0, 0, 1, 0],
+        [0, 0, 0, 1]
+      ];
+
+      const stepperModes = [
+        { name: "8-Step Half-Step (STEP_SEQ[8][4])", note: "Alternates 1 & 2 coils (higher torque)" },
+        { name: "4-Step Wave Drive (step % 4)", note: "Single coil active (lower current)" }
+      ];
+
+      const stepperRows = stepperModes.map(function (m) {
+        const tr = document.createElement("tr");
+        const tdName = document.createElement("td");
+        tdName.textContent = m.name;
+        const tdPh = document.createElement("td");
+        tdPh.className = "vis-text-end";
+        const tds = [0, 1, 2, 3].map(function () {
+          const td = document.createElement("td");
+          td.className = "vis-text-end";
+          return td;
+        });
+        const tdNote = document.createElement("td");
+        tdNote.textContent = m.note;
+        tr.appendChild(tdName);
+        tr.appendChild(tdPh);
+        tds.forEach(function (td) { tr.appendChild(td); });
+        tr.appendChild(tdNote);
+        stepperTbody.appendChild(tr);
+        return { tdPh: tdPh, tds: tds };
+      });
+
+      function updateStepperTable() {
+        const ph = Number(phaseRange.value);
+        const hVec = HALF_SEQ[ph];
+        const wPh = ph % 4;
+        const wVec = WAVE_SEQ[wPh];
+
+        const pinNames = ["D9", "D10", "D11", "D12"];
+        const hActive = pinNames.filter(function (_, i) { return hVec[i] === 1; }).join("+");
+        const wActive = pinNames.filter(function (_, i) { return wVec[i] === 1; }).join("+");
+        phaseOutput.textContent = "Phase " + ph + " — Half: " + hActive + " | Wave (Ph " + wPh + "): " + wActive;
+
+        stepperRows[0].tdPh.textContent = "Ph " + ph;
+        hVec.forEach(function (v, i) {
+          stepperRows[0].tds[i].textContent = v ? "HIGH (1)" : "LOW (0)";
+        });
+
+        stepperRows[1].tdPh.textContent = "Ph " + wPh;
+        wVec.forEach(function (v, i) {
+          stepperRows[1].tds[i].textContent = v ? "HIGH (1)" : "LOW (0)";
+        });
+      }
+
+      phaseRange.addEventListener("input", updateStepperTable);
+
+      const kyleKnots = [
+        { t: -3.0, waist: 35, shoulder: 15, wrist: 30, claw: 101 },
+        { t: -1.5, waist: 88, shoulder: 15, wrist: 30, claw: 101 },
+        { t: 0.0, waist: 70, shoulder: 15, wrist: 30, claw: 101 },
+        { t: 0.79, waist: 70, shoulder: 15, wrist: 30, claw: 170 },
+        { t: 1.59, waist: 70, shoulder: 15, wrist: 30, claw: 170 },
+        { t: 3.24, waist: 70, shoulder: 15, wrist: 140, claw: 170 },
+        { t: 4.04, waist: 70, shoulder: 15, wrist: 140, claw: 170 },
+        { t: 4.84, waist: 70, shoulder: 15, wrist: 140, claw: 130 },
+        { t: 5.64, waist: 70, shoulder: 15, wrist: 140, claw: 130 },
+        { t: 7.34, waist: 70, shoulder: 100, wrist: 140, claw: 130 },
+        { t: 8.14, waist: 70, shoulder: 100, wrist: 140, claw: 130 },
+        { t: 9.64, waist: 170, shoulder: 100, wrist: 140, claw: 130 },
+        { t: 10.44, waist: 170, shoulder: 100, wrist: 140, claw: 130 },
+        { t: 10.89, waist: 170, shoulder: 100, wrist: 140, claw: 160 },
+        { t: 11.69, waist: 170, shoulder: 100, wrist: 140, claw: 160 },
+        { t: 13.19, waist: 70, shoulder: 100, wrist: 140, claw: 160 },
+        { t: 13.99, waist: 70, shoulder: 100, wrist: 140, claw: 160 },
+        { t: 15.69, waist: 70, shoulder: 15, wrist: 140, claw: 160 },
+        { t: 16.49, waist: 70, shoulder: 15, wrist: 140, claw: 160 },
+        { t: 18.14, waist: 70, shoulder: 15, wrist: 30, claw: 160 },
+        { t: 18.94, waist: 70, shoulder: 15, wrist: 30, claw: 160 },
+        { t: 19.53, waist: 70, shoulder: 15, wrist: 30, claw: 101 },
+        { t: 20.53, waist: 70, shoulder: 15, wrist: 30, claw: 101 }
+      ];
+
+      let redrawKyleChart = null;
+      chart.draw(kyleChartSvg, function (size) {
+        redrawKyleChart = function () {
+          if (!size.width || !size.height) return;
+          const svg = d3.select(kyleChartSvg);
+          svg.selectAll("*").remove();
+
+          const x = d3.scaleLinear().domain([-3.0, 20.6]);
+          const y = d3.scaleLinear().domain([0, 185]);
+
+          const frame = chart.frame(kyleChartSvg, {
+            x: x,
+            y: y,
+            xTicks: size.width < 460 ? 5 : 8,
+            xFormat: function (d) { return d.toFixed(0) + "s"; },
+            yTicks: 5,
+            yFormat: function (d) { return Math.round(d) + "°"; },
+            xLabel: "Time from target lock (s): Seek (-3..0s), Grab (0..11.7s), Return (11.7..20.5s)",
+            yLabel: "Servo angle (deg)",
+            yGrid: true
+          });
+          if (!frame) return;
+
+          [0.0, 11.69].forEach(function (bt) {
+            svg.append("line")
+              .attr("class", "vis-reference-guide")
+              .attr("x1", frame.x(bt))
+              .attr("x2", frame.x(bt))
+              .attr("y1", frame.y0)
+              .attr("y2", frame.y1);
+          });
+
+          const specs = [
+            { key: "waist", label: "waistS (D3)", tone: "vis-blue" },
+            { key: "shoulder", label: "shoulderS (D5)", tone: "vis-orange" },
+            { key: "wrist", label: "wristS (D6)", tone: "vis-green" },
+            { key: "claw", label: "clawS (D9)", tone: "vis-purple" }
+          ];
+
+          specs.forEach(function (spec) {
+            const lineGen = d3.line()
+              .x(function (d) { return frame.x(d.t); })
+              .y(function (d) { return frame.y(d[spec.key]); });
+
+            svg.append("path")
+              .datum(kyleKnots)
+              .attr("class", "vis-line vis-data-series " + spec.tone)
+              .attr("d", lineGen);
+          });
+        };
+        redrawKyleChart();
+      });
+
+      const tabInputs = root.querySelectorAll('input[name="ml-view"]');
+      tabInputs.forEach(function (inp) {
+        inp.addEventListener("change", function () {
+          renderSevenSegTab();
+          updatePwmTab();
+          renderSonarTab();
+          updateStepperTable();
+          if (redrawKyleChart) redrawKyleChart();
+        });
+      });
+
+      if (typeof ResizeObserver !== "undefined") {
+        const ro = new ResizeObserver(function () {
+          renderSevenSegTab();
+          renderSonarTab();
+        });
+        ro.observe(root);
+      }
+
+      renderSevenSegTab();
+      updatePwmTab();
+      renderSonarTab();
+      updateStepperTable();
+    })();
+  </script>
+</div>
