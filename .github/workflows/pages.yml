@@ -23,8 +23,25 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      - name: Prepare clean _site directory
+        run: |
+          mkdir -p _site
+          rsync -a \
+            --exclude='_site' \
+            --exclude='.git' \
+            --exclude='.github' \
+            --exclude='.claude' \
+            --exclude='.cursor' \
+            --exclude='.venv' \
+            --exclude='.vscode' \
+            --exclude='*.exe' \
+            --exclude='*.zip' \
+            ./ _site/
+          touch _site/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: _site
+      - name: Wait for artifact metadata indexing
+        run: sleep 3
       - id: deployment
         uses: actions/deploy-pages@v4
