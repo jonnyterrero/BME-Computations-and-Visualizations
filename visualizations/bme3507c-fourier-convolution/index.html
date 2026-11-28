@@ -1,0 +1,1306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BME 3507C — Signals &amp; Systems: Fourier Transform, Convolution &amp; Biosignal Explorer</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="./interactive/biosignal-data.js"></script>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: rgba(30, 41, 59, 0.78);
+    --border: rgba(148, 163, 184, 0.18);
+    --ink: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --teal: #14b8a6;
+    --amber: #f59e0b;
+    --rose: #f43f5e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    line-height: 1.5;
+  }
+  code, pre, .mono {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  }
+  .glass {
+    background: var(--panel);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+  }
+  .tab-btn {
+    padding: 9px 15px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    background: rgba(15, 23, 42, 0.65);
+    color: #cbd5e1;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .tab-btn:hover {
+    border-color: rgba(56, 189, 248, 0.5);
+    color: #fff;
+  }
+  .tab-btn.active {
+    background: #0284c7;
+    border-color: #38bdf8;
+    color: #fff;
+    box-shadow: 0 4px 14px rgba(2, 132, 199, 0.35);
+  }
+  .preset-btn {
+    padding: 5px 11px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 500;
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    background: rgba(15, 23, 42, 0.7);
+    color: #cbd5e1;
+    cursor: pointer;
+  }
+  .preset-btn:hover, .preset-btn.active {
+    background: rgba(56, 189, 248, 0.18);
+    border-color: #38bdf8;
+    color: #fff;
+  }
+  input[type=range] {
+    accent-color: #38bdf8;
+    width: 100%;
+    cursor: pointer;
+  }
+  canvas.plot-canvas {
+    width: 100%;
+    height: 245px;
+    display: block;
+    background: #ffffff;
+    border-radius: 10px;
+    border: 1px solid #cbd5e1;
+  }
+  table.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+  }
+  table.data-table th, table.data-table td {
+    padding: 7px 10px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+    text-align: left;
+  }
+  table.data-table th {
+    color: #38bdf8;
+    font-weight: 600;
+    background: rgba(15, 23, 42, 0.55);
+  }
+  .fig-card img {
+    width: 100%;
+    height: auto;
+    border-radius: 10px;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    background: #fff;
+    cursor: zoom-in;
+  }
+  #lightbox {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: rgba(2, 6, 23, 0.92);
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  #lightbox.open { display: flex; }
+  #lightbox img {
+    max-width: 95vw;
+    max-height: 90vh;
+    border-radius: 10px;
+    background: #fff;
+  }
+</style>
+</head>
+<body class="min-h-screen p-4 sm:p-8">
+<div class="max-w-7xl mx-auto">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <a href="../../index.html" class="text-sm text-sky-400 hover:text-sky-300 font-medium">&larr; All courses</a>
+    <div class="flex flex-wrap gap-2 text-xs">
+      <a href="./README.md" class="px-3 py-1.5 rounded-lg border border-slate-700 hover:border-slate-500 text-slate-300">Course README &amp; Derivations</a>
+      <a href="./generate_figures.py" class="px-3 py-1.5 rounded-lg border border-slate-700 hover:border-slate-500 text-slate-300">generate_figures.py</a>
+    </div>
+  </div>
+
+  <header class="mt-4 mb-6">
+    <p class="text-sky-400 text-xs font-semibold uppercase tracking-wider">BME 3507C &middot; Signals and Systems (Spring 2026)</p>
+    <h1 class="text-3xl md:text-4xl font-bold text-white mt-1">Fourier Transform, Convolution &amp; Biosignal Fatigue Explorer</h1>
+    <p class="text-slate-400 text-sm mt-2 max-w-4xl">
+      Interactive mathematical workbench and complete 14-figure publication gallery covering continuous-time Fourier impulse pairs,
+      rectangular pulse <span class="mono text-sky-300">sinc</span> spectra, sliding-window continuous &amp; discrete convolution,
+      three-tone FFT &amp; MATLAB quiz constructions, eyes-closed Alpha/Beta EEG (<span class="mono text-sky-300">FT_Biosignals_1</span>),
+      and forearm grip-strength sEMG fatigue &amp; statistical hypothesis testing (<span class="mono text-sky-300">GripStrength.mlx</span> &amp; <span class="mono text-sky-300">statistical analysis.mlx</span>).
+    </p>
+  </header>
+
+  <!-- Navigation Tabs -->
+  <nav class="flex flex-wrap gap-2 mb-6" id="tab-nav">
+    <button class="tab-btn active" data-tab="sinusoids">1. Sinusoid FTs (01a&ndash;01c)</button>
+    <button class="tab-btn" data-tab="pulses">2. Pulses, Sinc &amp; Parseval (02, 04)</button>
+    <button class="tab-btn" data-tab="convolution">3. Sliding-Window Convolution (05&ndash;06)</button>
+    <button class="tab-btn" data-tab="fftquiz">4. Three-Tone FFT, Signals &amp; Quiz (03, 07&ndash;08)</button>
+    <button class="tab-btn" data-tab="biosignals">5. EEG Alpha/Beta &amp; Grip sEMG Fatigue (09&ndash;11)</button>
+    <button class="tab-btn" data-tab="gallery">6. All 14 Figures Gallery (01a&ndash;11)</button>
+  </nav>
+
+  <!-- TAB 1: SINUSOID FTs -->
+  <section id="tab-sinusoids" class="tab-panel space-y-6">
+    <div class="glass p-5">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div>
+          <h2 class="text-xl font-bold text-white">Continuous-Time Fourier Transform of Two-Tone Sinusoids</h2>
+          <p class="text-xs text-slate-400 mt-0.5">
+            Engineering convention (\(\omega\) in rad/s): \(\cos(\omega_0 t) \leftrightarrow \pi[\delta(\omega-\omega_0)+\delta(\omega+\omega_0)]\),
+            \(\sin(\omega_0 t) \leftrightarrow -j\pi[\delta(\omega-\omega_0)-\delta(\omega+\omega_0)]\).
+          </p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button class="preset-btn active" onclick="setSinPreset('01a', this)">01a: 12 cos(7t) + 8 sin(13t)</button>
+          <button class="preset-btn" onclick="setSinPreset('01b', this)">01b: 5 sin(24t) + 15 cos(82t)</button>
+          <button class="preset-btn" onclick="setSinPreset('01c', this)">01c: 4 sin(17t) + 3 sin(63t)</button>
+        </div>
+      </div>
+
+      <div class="grid md:grid-cols-4 gap-4 mb-5 bg-slate-900/60 p-4 rounded-xl border border-slate-800">
+        <div>
+          <label class="text-xs text-slate-300 flex justify-between">
+            <span>Term 1 (<select id="sin-k1" class="bg-slate-800 text-sky-300 rounded px-1" onchange="updateSinusoids()"><option value="cos">cos</option><option value="sin">sin</option></select>) Amplitude \(A_1\)</span>
+            <span id="sin-a1-val" class="mono text-sky-400">12</span>
+          </label>
+          <input id="sin-a1" type="range" min="1" max="20" step="1" value="12" oninput="updateSinusoids()">
+        </div>
+        <div>
+          <label class="text-xs text-slate-300 flex justify-between"><span>Frequency \(\omega_1\) (rad/s)</span><span id="sin-w1-val" class="mono text-sky-400">7</span></label>
+          <input id="sin-w1" type="range" min="2" max="90" step="1" value="7" oninput="updateSinusoids()">
+        </div>
+        <div>
+          <label class="text-xs text-slate-300 flex justify-between">
+            <span>Term 2 (<select id="sin-k2" class="bg-slate-800 text-amber-300 rounded px-1" onchange="updateSinusoids()"><option value="cos">cos</option><option value="sin" selected>sin</option></select>) Amplitude \(A_2\)</span>
+            <span id="sin-a2-val" class="mono text-amber-400">8</span>
+          </label>
+          <input id="sin-a2" type="range" min="1" max="20" step="1" value="8" oninput="updateSinusoids()">
+        </div>
+        <div>
+          <label class="text-xs text-slate-300 flex justify-between"><span>Frequency \(\omega_2\) (rad/s)</span><span id="sin-w2-val" class="mono text-amber-400">13</span></label>
+          <input id="sin-w2" type="range" min="2" max="90" step="1" value="13" oninput="updateSinusoids()">
+        </div>
+      </div>
+
+      <div class="grid lg:grid-cols-3 gap-4">
+        <div>
+          <p class="text-xs font-semibold text-slate-300 mb-1.5">Time Domain \(x(t)\)</p>
+          <canvas id="canvas-sin-time" class="plot-canvas"></canvas>
+        </div>
+        <div>
+          <p class="text-xs font-semibold text-slate-300 mb-1.5">Dirac Impulse Weights \(|w(\omega)|\) of \(\delta(\omega-\omega_k)\)</p>
+          <canvas id="canvas-sin-mag" class="plot-canvas"></canvas>
+        </div>
+        <div>
+          <p class="text-xs font-semibold text-slate-300 mb-1.5">Impulse Phase \(\arg w(\omega)\) (rad)</p>
+          <canvas id="canvas-sin-phase" class="plot-canvas"></canvas>
+        </div>
+      </div>
+
+      <div class="mt-4 overflow-x-auto">
+        <table class="data-table" id="sin-table">
+          <thead>
+            <tr><th>\(\omega\) (rad/s)</th><th>Source Term</th><th>Complex Weight of \(\delta(\omega-\omega_0)\)</th><th>Magnitude \(|w|\)</th><th>Phase (rad)</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="grid md:grid-cols-3 gap-4">
+      <div class="glass p-4 fig-card">
+        <h3 class="text-sm font-semibold text-white mb-2">Figure 01a: \(12\cos(7t) + 8\sin(13t)\)</h3>
+        <img src="./figures/01a_12cos7t_plus_8sin13t.png" alt="Figure 01a" onclick="openLightbox(this.src)">
+      </div>
+      <div class="glass p-4 fig-card">
+        <h3 class="text-sm font-semibold text-white mb-2">Figure 01b: \(5\sin(24t) + 15\cos(82t)\)</h3>
+        <img src="./figures/01b_5sin24t_plus_15cos82t.png" alt="Figure 01b" onclick="openLightbox(this.src)">
+      </div>
+      <div class="glass p-4 fig-card">
+        <h3 class="text-sm font-semibold text-white mb-2">Figure 01c: \(4\sin(17t) + 3\sin(63t)\)</h3>
+        <img src="./figures/01c_4sin17t_plus_3sin63t.png" alt="Figure 01c" onclick="openLightbox(this.src)">
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: PULSES & SINC -->
+  <section id="tab-pulses" class="tab-panel space-y-6 hidden">
+    <div class="glass p-5">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div>
+          <h2 class="text-xl font-bold text-white">Rectangular Pulses, Sinc Spectra &amp; Parseval Energy Verification</h2>
+          <p class="text-xs text-slate-400 mt-0.5">
+            Symmetric pulse \(x(t)=A\) on \([-T,T]\implies X(\omega)=2A\sin(\omega T)/\omega = 2AT\,\mathrm{sinc}(\omega T/\pi)\).
+            Causal pulse \(A=3\) on \([0,2)\text{ s}\implies E_{\text{time}}=E_{\text{freq}}=18\) (fixing <code class="text-amber-300">fourier_of_a_pulse.mlx</code> \(\sum|x|^2\Delta f = 90\) bug).
+          </p>
+        </div>
+        <div class="flex gap-2">
+          <button class="preset-btn active" onclick="setPulsePreset(20, 4, this)">Fig 02: A = 20, T = 4 s (X(0) = 160)</button>
+          <button class="preset-btn" onclick="setPulsePreset(3, 1, this)">Fig 04 Width Equiv: A = 3, 2T = 2 s (X(0) = 6, E = 18)</button>
+        </div>
+      </div>
+
+      <div class="grid md:grid-cols-3 gap-4 mb-5 bg-slate-900/60 p-4 rounded-xl border border-slate-800">
+        <div>
+          <label class="text-xs text-slate-300 flex justify-between"><span>Pulse Amplitude \(A\)</span><span id="pulse-a-val" class="mono text-sky-400">20</span></label>
+          <input id="pulse-a" type="range" min="1" max="30" step="1" value="20" oninput="updatePulses()">
+        </div>
+        <div>
+          <label class="text-xs text-slate-300 flex justify-between"><span>Half-Width \(T\) (s) [Total width \(2T\)]</span><span id="pulse-t-val" class="mono text-sky-400">4.0 s (width 8.0 s)</span></label>
+          <input id="pulse-t" type="range" min="0.5" max="6.0" step="0.5" value="4.0" oninput="updatePulses()">
+        </div>
+        <div class="flex flex-col justify-center text-xs space-y-1 bg-slate-950/70 p-3 rounded-lg border border-slate-800">
+          <div>DC Peak \(X(0) = 2AT\): <span id="pulse-x0" class="mono font-bold text-emerald-400">160.00</span></div>
+          <div>First Zero \(\omega_1 = \pi/T\): <span id="pulse-w0" class="mono text-sky-300">0.7854 rad/s</span></div>
+          <div>Parseval Energy \(E = 2A^2T\): <span id="pulse-energy" class="mono font-bold text-amber-300">3200.00</span></div>
+        </div>
+      </div>
+
+      <div class="grid lg:grid-cols-3 gap-4">
+        <div>
+          <p class="text-xs font-semibold text-slate-300 mb-1.5">Pulse \(x(t)\) on \([-T, T]\)</p>
+          <canvas id="canvas-pulse-time" class="plot-canvas"></canvas>
+        </div>
+        <div>
+          <p class="text-xs font-semibold text-slate-300 mb-1.5">Magnitude \(|X(\omega)| = |2A\sin(\omega T)/\omega|\)</p>
+          <canvas id="canvas-pulse-mag" class="plot-canvas"></canvas>
+        </div>
+        <div>
+          <p class="text-xs font-semibold text-slate-300 mb-1.5">Phase \(\arg X(\omega)\) (0 on \(+\) lobes, \(\pi\) on \(-\) lobes)</p>
+          <canvas id="canvas-pulse-phase" class="plot-canvas"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid md:grid-cols-2 gap-4">
+      <div class="glass p-4 fig-card">
+        <h3 class="text-sm font-semibold text-white mb-2">Figure 02: Pulse \(A=20\) on \([-4,4]\text{ s}\), \(X(0)=160\)</h3>
+        <img src="./figures/02_pulse_A20_from_-4_to_4.png" alt="Figure 02" onclick="openLightbox(this.src)">
+      </div>
+      <div class="glass p-4 fig-card">
+        <h3 class="text-sm font-semibold text-white mb-2">Figure 04: Causal Pulse \(A=3\) on \([0,2)\text{ s}\), \(E_{\text{time}}=E_{\text{freq}}=18\)</h3>
+        <img src="./figures/04_rect_pulse_A3_fft_energy.png" alt="Figure 04" onclick="openLightbox(this.src)">
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: SLIDING-WINDOW CONVOLUTION -->
+  <section id="tab-convolution" class="tab-panel space-y-6 hidden">
+    <div class="glass p-5">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div>
+          <h2 class="text-xl font-bold text-white">Interactive Sliding-Window Convolution \(y(t) = (x * h)(t) = \int_{-\infty}^{\infty} x(\tau)h(t-\tau)\,d\tau\)</h2>
+          <p class="text-xs text-slate-400 mt-0.5">
+            Drag the evaluation time \(t_0\) slider to watch the flipped-and-shifted impulse response \(h(t_0-\tau)\) sweep across \(x(\tau)\),
+            and compare discrete Riemann-sum convolution (\(\Delta t = 0.01\text{ s}\)) against the exact piecewise analytical integral.
+          </p>
+        </div>
+        <div class="flex gap-2">
+          <button class="preset-btn active" onclick="setConvMode('ramp_exp', this)">Fig 05: Ramp-Flat Pulse ∗ e<sup>−t</sup>u(t)</button>
+          <button class="preset-btn" onclick="setConvMode('trapezoid', this)">Fig 06: Unequal Rect Pulses (Width 2 ∗ Width 1)</button>
+        </div>
+      </div>
+
+      <div class="grid md:grid-cols-3 gap-4 mb-5 bg-slate-900/60 p-4 rounded-xl border border-slate-800">
+        <div class="md:col-span-2">
+          <label class="text-xs text-slate-300 flex justify-between">
+            <span>Sliding Window Time Shift \(t_0\) (s)</span>
+            <span id="conv-t0-val" class="mono text-sky-400 font-bold">7.50 s</span>
+          </label>
+          <input id="conv-t0" type="range" min="-0.5" max="18.0" step="0.05" value="7.50" oninput="updateConvolution()">
+        </div>
+        <div class="flex flex-col justify-center text-xs space-y-1 bg-slate-950/70 p-3 rounded-lg border border-slate-800">
+          <div>Active Region: <span id="conv-region" class="mono text-sky-300">(5, 10] plateau</span></div>
+          <div>Exact Closed-Form \(y(t_0)\): <span id="conv-y-exact" class="mono font-bold text-emerald-400">19.6744</span></div>
+          <div>Formula: <span id="conv-formula" class="mono text-amber-300">20 - 4e^(5-t) + 4e^(-t)</span></div>
+        </div>
+      </div>
+
+      <div class="grid lg:grid-cols-3 gap-4">
+        <div>
+          <p class="text-xs font-semibold text-slate-300 mb-1.5">Overlap: \(x(\tau)\) (blue) &amp; Flipped \(h(t_0-\tau)\) (amber)</p>
+          <canvas id="canvas-conv-overlap" class="plot-canvas"></canvas>
+        </div>
+        <div>
+          <p class="text-xs font-semibold text-slate-300 mb-1.5">Integrand Product \(x(\tau)\cdot h(t_0-\tau)\) (shaded area = \(y(t_0)\))</p>
+          <canvas id="canvas-conv-prod" class="plot-canvas"></canvas>
+        </div>
+        <div>
+          <p class="text-xs font-semibold text-slate-300 mb-1.5">Convolution Output \(y(t)\) with Marker at \(t = t_0\)</p>
+          <canvas id="canvas-conv-out" class="plot-canvas"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid md:grid-cols-2 gap-4">
+      <div class="glass p-4 fig-card">
+        <h3 class="text-sm font-semibold text-white mb-2">Figure 05: Ramp-Flat Pulse Convolved with \(e^{-t}u(t)\) (\(y(10)=19.9732\), Riemann peak \(20.073\))</h3>
+        <img src="./figures/05_convolution_ramp_pulse_exponential.png" alt="Figure 05" onclick="openLightbox(this.src)">
+      </div>
+      <div class="glass p-4 fig-card">
+        <h3 class="text-sm font-semibold text-white mb-2">Figure 06: Lecture Notes Trapezoid — Unit Pulses of Width 2 and Width 1</h3>
+        <img src="./figures/06_convolution_notes_unequal_rects.png" alt="Figure 06" onclick="openLightbox(this.src)">
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: THREE-TONE FFT, SIGNALS INTRO & MATLAB QUIZ -->
+  <section id="tab-fftquiz" class="tab-panel space-y-6 hidden">
+    <div class="glass p-5">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div>
+          <h2 class="text-xl font-bold text-white">Three-Tone Discrete FFT (<code class="text-sky-300">fourier_of_sinusoids_v3.mlx</code>) &amp; Step-Windowed Sinusoids</h2>
+          <p class="text-xs text-slate-400 mt-0.5">
+            Default signal \(x(t)=3\cos(2\pi\cdot 60t)+7\sin(2\pi\cdot 120t)+5\cos(2\pi\cdot 180t)\) sampled at \(f_s=500\text{ Hz}\), \(N=1000\) (\(T=2\text{ s}\)).
+            Using \(X = \mathrm{fft}(x)\cdot\Delta t\), single-sided peaks equal \(3.000, 7.000, 5.000\) and \(E_{\text{time}}=E_{\text{freq}}=(3^2+7^2+5^2)\cdot\frac{1}{2}\cdot 2 = 83.000\).
+          </p>
+        </div>
+        <button class="preset-btn active" onclick="resetThreeTone()">Reset Course Values (3, 7, 5 @ 60, 120, 180 Hz)</button>
+      </div>
+
+      <div class="grid md:grid-cols-4 gap-4 mb-5 bg-slate-900/60 p-4 rounded-xl border border-slate-800">
+        <div>
+          <label class="text-xs text-slate-300 flex justify-between"><span>60 Hz Cosine Amp \(A_1\)</span><span id="tt-a1-val" class="mono text-sky-400">3.0</span></label>
+          <input id="tt-a1" type="range" min="0" max="10" step="0.5" value="3" oninput="updateThreeTone()">
+        </div>
+        <div>
+          <label class="text-xs text-slate-300 flex justify-between"><span>120 Hz Sine Amp \(A_2\)</span><span id="tt-a2-val" class="mono text-amber-400">7.0</span></label>
+          <input id="tt-a2" type="range" min="0" max="10" step="0.5" value="7" oninput="updateThreeTone()">
+        </div>
+        <div>
+          <label class="text-xs text-slate-300 flex justify-between"><span>180 Hz Cosine Amp \(A_3\)</span><span id="tt-a3-val" class="mono text-emerald-400">5.0</span></label>
+          <input id="tt-a3" type="range" min="0" max="10" step="0.5" value="5" oninput="updateThreeTone()">
+        </div>
+        <div class="flex flex-col justify-center text-xs space-y-1 bg-slate-950/70 p-3 rounded-lg border border-slate-800">
+          <div>\(E_{\text{time}} = \sum |x|^2\Delta t\): <span id="tt-etime" class="mono font-bold text-emerald-400">83.0000</span></div>
+          <div>\(E_{\text{freq}} = \sum |X|^2\Delta f\): <span id="tt-efreq" class="mono font-bold text-sky-400">83.0000</span></div>
+          <div>Analytical \(A_1^2+A_2^2+A_3^2\): <span id="tt-eana" class="mono text-amber-300">83.0000</span></div>
+        </div>
+      </div>
+
+      <div class="grid lg:grid-cols-2 gap-4">
+        <div>
+          <p class="text-xs font-semibold text-slate-300 mb-1.5">Three-Tone Waveform \(x(t)\) on \([0, 0.1]\text{ s}\)</p>
+          <canvas id="canvas-tt-time" class="plot-canvas"></canvas>
+        </div>
+        <div>
+          <p class="text-xs font-semibold text-slate-300 mb-1.5">Scaled FFT Magnitude \(|X(f)| = |\mathrm{fft}(x)\cdot\Delta t|\) (0&ndash;250 Hz)</p>
+          <canvas id="canvas-tt-spec" class="plot-canvas"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid md:grid-cols-3 gap-4">
+      <div class="glass p-4 fig-card">
+        <h3 class="text-sm font-semibold text-white mb-2">Figure 03: Three-Tone FFT (\(E_{\text{time}}=E_{\text{freq}}=83.000\))</h3>
+        <img src="./figures/03_three_sinusoids_fft.png" alt="Figure 03" onclick="openLightbox(this.src)">
+      </div>
+      <div class="glass p-4 fig-card">
+        <h3 class="text-sm font-semibold text-white mb-2">Figure 07: Step-Gated &amp; Exponentially Damped 20 Hz Sine</h3>
+        <img src="./figures/07_signals_intro_steps_and_sine.png" alt="Figure 07" onclick="openLightbox(this.src)">
+      </div>
+      <div class="glass p-4 fig-card">
+        <h3 class="text-sm font-semibold text-white mb-2">Figure 08: MATLAB Quiz Vector Filter &amp; Matrix Constructions</h3>
+        <img src="./figures/08_matlab_quiz_vector_and_matrices.png" alt="Figure 08" onclick="openLightbox(this.src)">
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 5: BIOSIGNALS (EEG ALPHA/BETA + GRIP sEMG FATIGUE & STATS) -->
+  <section id="tab-biosignals" class="tab-panel space-y-6 hidden">
+    <!-- Part A: FT_Biosignals_1 EEG -->
+    <div class="glass p-5">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div>
+          <span class="text-xs uppercase tracking-wider font-semibold text-sky-400">Practice 1 &middot; FT_Biosignals_1.mlx &amp; Report</span>
+          <h2 class="text-xl font-bold text-white">Eyes-Closed Alpha (8&ndash;13 Hz) &amp; Beta (13&ndash;30 Hz) EEG Spectral &amp; Parseval Explorer</h2>
+          <p class="text-xs text-slate-400 mt-0.5">
+            Real experimental dataset <code class="text-sky-300">sophia1eyesclosed_Export_alpha_beta.txt</code> (\(f_s=200\text{ Hz}, N=1000, T=5.0\text{ s}, \Delta f=0.2\text{ Hz}\)).
+            Toggle onset-transient trimming (\(t \ge 0.175\text{ s}\)) to see the 26-sample extraction step vanish and 0 Hz DC leakage drop \(9.0\times\).
+          </p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button id="btn-eeg-raw" class="preset-btn active" onclick="setEegMode('raw')">Raw Export (N = 1000, 0&ndash;5.0 s)</button>
+          <button id="btn-eeg-clean" class="preset-btn" onclick="setEegMode('clean')">Transient-Trimmed (t &ge; 0.175 s, N = 965)</button>
+        </div>
+      </div>
+
+      <div class="grid md:grid-cols-4 gap-3 mb-4 text-xs">
+        <div class="bg-slate-900/70 p-3 rounded-xl border border-slate-800">
+          <div class="text-slate-400">Alpha \(E_{\text{time}}\) vs \(E_{\text{freq}}\)</div>
+          <div id="eeg-alpha-e" class="mono font-bold text-sky-400 text-sm mt-0.5">5.5145e-05 = 5.5145e-05</div>
+          <div class="text-amber-300/90 mt-0.5">Script <code class="mono">x</code>-typo: <span class="mono">5.5145e-08</span> (&divide;1000)</div>
+        </div>
+        <div class="bg-slate-900/70 p-3 rounded-xl border border-slate-800">
+          <div class="text-slate-400">Beta \(E_{\text{time}}\) vs \(E_{\text{freq}}\)</div>
+          <div id="eeg-beta-e" class="mono font-bold text-emerald-400 text-sm mt-0.5">1.9229e-05 = 1.9229e-05</div>
+          <div class="text-slate-400 mt-0.5">Exact match in <code class="mono">FT_Biosignals_1.mlx</code></div>
+        </div>
+        <div class="bg-slate-900/70 p-3 rounded-xl border border-slate-800">
+          <div class="text-slate-400">Alpha Band Peak (8&ndash;13 Hz)</div>
+          <div id="eeg-alpha-pk" class="mono font-bold text-sky-300 text-sm mt-0.5">10.40 Hz (2.57&times;10⁻⁴)</div>
+          <div id="eeg-alpha-share" class="text-slate-400 mt-0.5">8&ndash;13 Hz share: 7.6% raw &rarr; 68.3% clean</div>
+        </div>
+        <div class="bg-slate-900/70 p-3 rounded-xl border border-slate-800">
+          <div class="text-slate-400">Beta Band Peak (13&ndash;30 Hz)</div>
+          <div id="eeg-beta-pk" class="mono font-bold text-amber-300 text-sm mt-0.5">13.40 Hz &amp; 18.00 Hz</div>
+          <div id="eeg-beta-share" class="text-slate-400 mt-0.5">13&ndash;30 Hz share: 22.7% raw &rarr; 77.9% clean</div>
+        </div>
+      </div>
+
+      <div class="grid lg:grid-cols-2 gap-4">
+        <div>
+          <p class="text-xs font-semibold text-slate-300 mb-1.5">EEG Time Waveforms (\(\times 10^{-3}\text{ V} = \text{mV}\))</p>
+          <canvas id="canvas-eeg-time" class="plot-canvas"></canvas>
+        </div>
+        <div>
+          <p class="text-xs font-semibold text-slate-300 mb-1.5">Normalized Single-Sided FFT Magnitude \(|X(f)|/N\) (\(\times 10^{-4}\), 0&ndash;50 Hz)</p>
+          <canvas id="canvas-eeg-spec" class="plot-canvas"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Part B: Forearm Grip-Strength sEMG Fatigue & Statistical Analysis -->
+    <div class="glass p-5">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div>
+          <span class="text-xs uppercase tracking-wider font-semibold text-amber-400">GripStrength.mlx &middot; statistical analysis.mlx &middot; LabScribe Exports</span>
+          <h2 class="text-xl font-bold text-white">Forearm Grip-Strength sEMG Fatigue, Spectral Shift &amp; Statistical Hypothesis Explorer</h2>
+          <p class="text-xs text-slate-400 mt-0.5">
+            Real LabScribe exports <code class="text-amber-300">EMG_Squeeze_Start.xlsx</code> &amp; <code class="text-amber-300">EMG_Squeeze_end.xlsx</code> (\(f_s=1000\text{ Hz}\)).
+            Slicing <code class="mono">idx = 2:2002</code> (\(N=2000, T=2.0\text{ s}\)) reproduces the exact <code class="mono">statistical analysis.mlx</code> Parseval outputs
+            (<code class="mono text-sky-300">0.23245</code> and <code class="mono text-rose-300">0.022001</code> \(\text{mV}^2\cdot\text{s}\)).
+          </p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button id="btn-emg-2s" class="preset-btn active" onclick="setEmgWindow('2s')">MATLAB 2.0 s Slice (N = 2000, idx 2:2002)</button>
+          <button id="btn-emg-3s" class="preset-btn" onclick="setEmgWindow('3s')">Full 3.006 s Export (N = 3006)</button>
+          <button id="btn-emg-norm" class="preset-btn active" onclick="setEmgScale('divN')">|X(f)|/N (GripStrength.mlx)</button>
+          <button id="btn-emg-dt" class="preset-btn" onclick="setEmgScale('dt')">|X(f)|&middot;&Delta;t (statistical analysis.mlx)</button>
+        </div>
+      </div>
+
+      <div class="grid md:grid-cols-4 gap-3 mb-4 text-xs">
+        <div class="bg-slate-900/70 p-3 rounded-xl border border-slate-800">
+          <div class="text-slate-400">Start vs End Parseval Energy</div>
+          <div id="emg-parseval-val" class="mono font-bold text-sky-400 text-sm mt-0.5">0.23245 &rarr; 0.022001 mV²·s</div>
+          <div class="text-slate-400 mt-0.5">Report constant-force ref: <span class="mono text-emerald-300">0.20456 &rarr; 0.73919 (3.61&times;)</span></div>
+        </div>
+        <div class="bg-slate-900/70 p-3 rounded-xl border border-slate-800">
+          <div class="text-slate-400">RMS &amp; Grip Force Fatigue</div>
+          <div id="emg-rms-val" class="mono font-bold text-amber-300 text-sm mt-0.5">0.3409 &rarr; 0.1049 mV (−69.2%)</div>
+          <div id="emg-force-val" class="text-slate-400 mt-0.5">Grip Force: 33.80 &rarr; 20.85 (−38.3% MVC drop)</div>
+        </div>
+        <div class="bg-slate-900/70 p-3 rounded-xl border border-slate-800">
+          <div class="text-slate-400">Spectral Fatigue Shift (MNF / MDF)</div>
+          <div id="emg-mnf-val" class="mono font-bold text-rose-400 text-sm mt-0.5">MNF: 165.3 &rarr; 151.3 Hz (−14.0 Hz)</div>
+          <div id="emg-mdf-val" class="text-slate-400 mt-0.5">MDF: 149.6 &rarr; 142.6 Hz (−7.0 Hz)</div>
+        </div>
+        <div class="bg-slate-900/70 p-3 rounded-xl border border-slate-800">
+          <div class="text-slate-400">Zero-Mean Trap vs Envelope Tests</div>
+          <div class="mono font-bold text-emerald-400 text-sm mt-0.5">Raw t = −0.03 (p = 0.978 NS)</div>
+          <div class="text-slate-400 mt-0.5">F = 10.57, |x| t = 38.05, RMS₅₀ t = 20.77 (p &lt; 10⁻³²)</div>
+        </div>
+      </div>
+
+      <div class="grid lg:grid-cols-3 gap-4">
+        <div>
+          <p class="text-xs font-semibold text-slate-300 mb-1.5">Start vs End sEMG Waveforms &amp; 50-ms RMS Envelope</p>
+          <canvas id="canvas-emg-time" class="plot-canvas"></canvas>
+        </div>
+        <div>
+          <p class="text-xs font-semibold text-slate-300 mb-1.5">Single-Sided FFT Spectrum (0&ndash;300 Hz) &amp; MNF/MDF Shift</p>
+          <canvas id="canvas-emg-spec" class="plot-canvas"></canvas>
+        </div>
+        <div>
+          <p class="text-xs font-semibold text-slate-300 mb-1.5">Electromechanical Coupling: 100-ms RMS &amp; Grip Force (3.006 s)</p>
+          <canvas id="canvas-emg-force" class="plot-canvas"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid md:grid-cols-2 gap-4">
+      <div class="glass p-4 fig-card">
+        <h3 class="text-sm font-semibold text-white mb-2">Figure 09: Alpha (8&ndash;13 Hz) &amp; Beta (13&ndash;30 Hz) EEG Time &amp; FFT Spectra</h3>
+        <img src="./figures/09_alpha_beta_biosignals.png" alt="Figure 09" onclick="openLightbox(this.src)">
+      </div>
+      <div class="glass p-4 fig-card">
+        <h3 class="text-sm font-semibold text-white mb-2">Figure 09b: Steady-State Zoom, Edge-Transient Trimming &amp; Band Energy Share</h3>
+        <img src="./figures/09b_ft_biosignals_band_analysis.png" alt="Figure 09b" onclick="openLightbox(this.src)">
+      </div>
+      <div class="glass p-4 fig-card">
+        <h3 class="text-sm font-semibold text-white mb-2">Figure 10: Forearm Grip-Strength sEMG Fatigue, Welch PSD &amp; Parseval Check</h3>
+        <img src="./figures/10_grip_strength_emg_fatigue.png" alt="Figure 10" onclick="openLightbox(this.src)">
+      </div>
+      <div class="glass p-4 fig-card">
+        <h3 class="text-sm font-semibold text-white mb-2">Figure 11: Statistical &amp; Electromechanical Hypothesis Analysis of sEMG</h3>
+        <img src="./figures/11_emg_statistical_analysis.png" alt="Figure 11" onclick="openLightbox(this.src)">
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 6: ALL 14 FIGURES GALLERY -->
+  <section id="tab-gallery" class="tab-panel space-y-6 hidden">
+    <div class="glass p-5">
+      <h2 class="text-xl font-bold text-white mb-1">Complete BME 3507C Figure Gallery (All 14 Figures, 170 DPI)</h2>
+      <p class="text-xs text-slate-400 mb-4">Click any figure to inspect full-resolution details and annotations.</p>
+      <div class="grid md:grid-cols-2 gap-5" id="gallery-grid"></div>
+    </div>
+  </section>
+
+  <footer class="mt-10 pt-6 border-t border-slate-800 text-xs text-slate-500 flex flex-wrap justify-between gap-2">
+    <span>BME 3507C Signals &amp; Systems &middot; FGCU Biomedical Engineering</span>
+    <span>All 14 figures reproducibly generated via <code class="text-slate-400">python3 visualizations/bme3507c-fourier-convolution/generate_figures.py</code></span>
+  </footer>
+</div>
+
+<!-- Lightbox modal -->
+<div id="lightbox" onclick="closeLightbox()">
+  <img id="lightbox-img" src="" alt="Zoomed figure">
+</div>
+
+<script>
+const PI = Math.PI;
+
+const GALLERY_ITEMS = [
+  { code: "01a", file: "01a_12cos7t_plus_8sin13t.png", title: "01a — FT of 12 cos(7t) + 8 sin(13t)", desc: "Impulses at ω = ±7 rad/s (weight 12π = 37.6991, phase 0) and ω = ±13 rad/s (weight ∓j8π, |w| = 25.1327, phase ∓π/2)." },
+  { code: "01b", file: "01b_5sin24t_plus_15cos82t.png", title: "01b — FT of 5 sin(24t) + 15 cos(82t)", desc: "Impulses at ω = ±24 rad/s (weight ∓j5π, |w| = 15.7080, phase ∓π/2) and ω = ±82 rad/s (weight 15π = 47.1239, phase 0)." },
+  { code: "01c", file: "01c_4sin17t_plus_3sin63t.png", title: "01c — FT of 4 sin(17t) + 3 sin(63t)", desc: "Purely odd sinusoid sum: impulses at ω = ±17 rad/s (∓j4π, |w| = 12.5664) and ω = ±63 rad/s (∓j3π, |w| = 9.4248)." },
+  { code: "02", file: "02_pulse_A20_from_-4_to_4.png", title: "02 — Symmetric Rectangular Pulse A = 20 on [−4, 4] s", desc: "X(ω) = 40 sin(4ω)/ω = 160 sinc(4ω/π), X(0) = 160, phase alternating between 0 and π across sinc zero crossings." },
+  { code: "03", file: "03_three_sinusoids_fft.png", title: "03 — Three-Tone Discrete FFT (fourier_of_sinusoids_v3.mlx)", desc: "3 cos(2π·60t) + 7 sin(2π·120t) + 5 cos(2π·180t) at fs = 500 Hz, N = 1000; peaks 3.000, 7.000, 5.000 and Parseval E_time = E_freq = 83.000." },
+  { code: "04", file: "04_rect_pulse_A3_fft_energy.png", title: "04 — Rectangular Pulse A = 3 on [0, 2) s & Parseval Energy", desc: "pulse_of_fourier.m: X(0) = 6, E_time = E_freq = 18 (correcting fourier_of_a_pulse.mlx sum(|x|²)*df = 90)." },
+  { code: "05", file: "05_convolution_ramp_pulse_exponential.png", title: "05 — Ramp-Flat Pulse Convolved with Exponential e^(−t) u(t)", desc: "Piecewise exact solution vs conv(x,h)*dt and nested loop (y(10) = 19.9732, Riemann sum peak 20.073 at t = 9.99 s)." },
+  { code: "06", file: "06_convolution_notes_unequal_rects.png", title: "06 — Lecture Notes Convolution of Unequal Rectangular Pulses", desc: "Unit pulses of width 2 and width 1 convolve into a unit-height trapezoid supported on [0, 3] s." },
+  { code: "07", file: "07_signals_intro_steps_and_sine.png", title: "07 — Signals Intro: Unit Steps, Gated 20 Hz Sine & Damped Sine", desc: "Reproduces signals_intro_v1*.mlx and two_step_unit_function(0.3, 0.6, 1)." },
+  { code: "08", file: "08_matlab_quiz_vector_and_matrices.png", title: "08 — MATLAB Quiz 1–3: Vector Filtering & Matrix Construction", desc: "count = 5 elements in [14, 42] (y = [25, 18, 20, 27, 33]), 7×7 anti-diagonal of 7s, and 5×7 geometric column-growth matrix." },
+  { code: "09", file: "09_alpha_beta_biosignals.png", title: "09 — FT_Biosignals_1: Alpha (8–13 Hz) & Beta (13–30 Hz) EEG", desc: "Highlights 0–0.175 s extraction transient, 10.4 Hz alpha peak, 13.4 & 18.0 Hz beta peaks, >30 Hz roll-off, and x-vs-X Parseval typo." },
+  { code: "09b", file: "09b_ft_biosignals_band_analysis.png", title: "09b — EEG Steady-State Zoom, Transient Trimming & Band Power Share", desc: "Trimming t < 0.175 s reduces 0 Hz DC leakage 9.0× and concentrates 68.3% of Alpha energy in 8–13 Hz and 77.9% of Beta energy in 13–30 Hz." },
+  { code: "10", file: "10_grip_strength_emg_fatigue.png", title: "10 — Forearm Grip-Strength sEMG Fatigue, Welch PSD & Parseval Check", desc: "Reconciles statistical analysis.mlx (MVC squeeze 0.23245 → 0.022001 mV²·s, MNF −14.0 Hz, MDF −7.0 Hz) and GripStrength.mlx report (0.20456 → 0.73919 mV²·s)." },
+  { code: "11", file: "11_emg_statistical_analysis.png", title: "11 — Forearm sEMG Statistical Distributions & Hypothesis Tests", desc: "Contrasts the raw zero-mean Welch t-test trap (p = 0.978) against Variance F = 10.57, Rectified MAV t = 38.05, 50-ms RMS t = 20.77, KS D = 0.2705, and Grip Force (−38.3%)." }
+];
+
+function openLightbox(src) {
+  document.getElementById("lightbox-img").src = src;
+  document.getElementById("lightbox").classList.add("open");
+}
+function closeLightbox() {
+  document.getElementById("lightbox").classList.remove("open");
+}
+
+// Tab switching
+document.querySelectorAll("#tab-nav .tab-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#tab-nav .tab-btn").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    const target = btn.getAttribute("data-tab");
+    document.querySelectorAll(".tab-panel").forEach((p) => p.classList.add("hidden"));
+    document.getElementById("tab-" + target).classList.remove("hidden");
+    renderActiveTab(target);
+  });
+});
+
+// High-DPI 2D canvas setup
+function prepCanvas(id) {
+  const canvas = document.getElementById(id);
+  const rect = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  const w = Math.max(rect.width, 320);
+  const h = Math.max(rect.height, 220);
+  canvas.width = Math.round(w * dpr);
+  canvas.height = Math.round(h * dpr);
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  return { ctx, w, h };
+}
+
+function drawAxes(ctx, w, h, xMin, xMax, yMin, yMax, xLabel, yLabel) {
+  const padL = 52, padR = 16, padT = 16, padB = 34;
+  const pw = w - padL - padR;
+  const ph = h - padT - padB;
+  const mapX = (x) => padL + ((x - xMin) / (xMax - xMin)) * pw;
+  const mapY = (y) => padT + (1 - (y - yMin) / (yMax - yMin)) * ph;
+
+  ctx.strokeStyle = "#e2e8f0";
+  ctx.lineWidth = 1;
+  ctx.fillStyle = "#475569";
+  ctx.font = "10.5px Inter, sans-serif";
+
+  for (let i = 0; i <= 4; i++) {
+    const yv = yMin + (i / 4) * (yMax - yMin);
+    const py = mapY(yv);
+    ctx.beginPath();
+    ctx.moveTo(padL, py);
+    ctx.lineTo(w - padR, py);
+    ctx.stroke();
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    ctx.fillText(Math.abs(yv) >= 10 ? yv.toFixed(0) : yv.toFixed(2), padL - 5, py);
+  }
+  for (let i = 0; i <= 5; i++) {
+    const xv = xMin + (i / 5) * (xMax - xMin);
+    const px = mapX(xv);
+    ctx.beginPath();
+    ctx.moveTo(px, padT);
+    ctx.lineTo(px, h - padB);
+    ctx.stroke();
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    ctx.fillText(Math.abs(xv) >= 10 ? xv.toFixed(0) : xv.toFixed(2), px, h - padB + 5);
+  }
+
+  if (yMin < 0 && yMax > 0) {
+    ctx.strokeStyle = "#94a3b8";
+    ctx.beginPath();
+    ctx.moveTo(padL, mapY(0));
+    ctx.lineTo(w - padR, mapY(0));
+    ctx.stroke();
+  }
+
+  ctx.strokeStyle = "#64748b";
+  ctx.strokeRect(padL, padT, pw, ph);
+
+  ctx.fillStyle = "#0f172a";
+  ctx.font = "600 11px Inter, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText(xLabel, padL + pw / 2, h - 12);
+
+  ctx.save();
+  ctx.translate(13, padT + ph / 2);
+  ctx.rotate(-PI / 2);
+  ctx.fillText(yLabel, 0, 0);
+  ctx.restore();
+
+  return { padL, padR, padT, padB, pw, ph, mapX, mapY };
+}
+
+function drawLineSeries(ctx, ax, xs, ys, color, lw = 1.6, dash = []) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(ax.padL, ax.padT, ax.pw, ax.ph);
+  ctx.clip();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = lw;
+  ctx.setLineDash(dash);
+  ctx.beginPath();
+  let penDown = false;
+  for (let i = 0; i < xs.length; i++) {
+    const y = ys[i];
+    if (y === null || Number.isNaN(y)) {
+      penDown = false;
+      continue;
+    }
+    const px = ax.mapX(xs[i]);
+    const py = ax.mapY(y);
+    if (!penDown) {
+      ctx.moveTo(px, py);
+      penDown = true;
+    } else {
+      ctx.lineTo(px, py);
+    }
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+// ============================================================================
+// TAB 1: SINUSOID FTs
+// ============================================================================
+function setSinPreset(code, btn) {
+  document.querySelectorAll("#tab-sinusoids .preset-btn").forEach((b) => b.classList.remove("active"));
+  if (btn) btn.classList.add("active");
+  const presets = {
+    "01a": { k1: "cos", a1: 12, w1: 7, k2: "sin", a2: 8, w2: 13 },
+    "01b": { k1: "sin", a1: 5, w1: 24, k2: "cos", a2: 15, w2: 82 },
+    "01c": { k1: "sin", a1: 4, w1: 17, k2: "sin", a2: 3, w2: 63 }
+  };
+  const p = presets[code];
+  document.getElementById("sin-k1").value = p.k1;
+  document.getElementById("sin-a1").value = p.a1;
+  document.getElementById("sin-w1").value = p.w1;
+  document.getElementById("sin-k2").value = p.k2;
+  document.getElementById("sin-a2").value = p.a2;
+  document.getElementById("sin-w2").value = p.w2;
+  updateSinusoids();
+}
+
+function updateSinusoids() {
+  const k1 = document.getElementById("sin-k1").value;
+  const a1 = parseFloat(document.getElementById("sin-a1").value);
+  const w1 = parseFloat(document.getElementById("sin-w1").value);
+  const k2 = document.getElementById("sin-k2").value;
+  const a2 = parseFloat(document.getElementById("sin-a2").value);
+  const w2 = parseFloat(document.getElementById("sin-w2").value);
+
+  document.getElementById("sin-a1-val").textContent = a1;
+  document.getElementById("sin-w1-val").textContent = w1;
+  document.getElementById("sin-a2-val").textContent = a2;
+  document.getElementById("sin-w2-val").textContent = w2;
+
+  const wMax = Math.max(w1, w2);
+  const tMax = wMax > 40 ? 1.0 : (wMax > 20 ? 1.5 : 2 * PI);
+  const N = 800;
+  const ts = new Array(N);
+  const xs = new Array(N);
+  for (let i = 0; i < N; i++) {
+    const t = (i / (N - 1)) * tMax;
+    ts[i] = t;
+    const v1 = k1 === "cos" ? a1 * Math.cos(w1 * t) : a1 * Math.sin(w1 * t);
+    const v2 = k2 === "cos" ? a2 * Math.cos(w2 * t) : a2 * Math.sin(w2 * t);
+    xs[i] = v1 + v2;
+  }
+
+  const yLim = Math.max(a1 + a2 + 2, 5);
+  const cTime = prepCanvas("canvas-sin-time");
+  const axT = drawAxes(cTime.ctx, cTime.w, cTime.h, 0, tMax, -yLim, yLim, "t (s)", "x(t)");
+  drawLineSeries(cTime.ctx, axT, ts, xs, "#1d4e89", 1.6);
+
+  const impulses = [
+    { w: -w1, term: `${a1} ${k1}(${w1}t)`, mag: a1 * PI, phase: k1 === "cos" ? 0 : PI / 2, label: k1 === "cos" ? `${a1}π` : `+j${a1}π` },
+    { w: +w1, term: `${a1} ${k1}(${w1}t)`, mag: a1 * PI, phase: k1 === "cos" ? 0 : -PI / 2, label: k1 === "cos" ? `${a1}π` : `−j${a1}π` },
+    { w: -w2, term: `${a2} ${k2}(${w2}t)`, mag: a2 * PI, phase: k2 === "cos" ? 0 : PI / 2, label: k2 === "cos" ? `${a2}π` : `+j${a2}π` },
+    { w: +w2, term: `${a2} ${k2}(${w2}t)`, mag: a2 * PI, phase: k2 === "cos" ? 0 : -PI / 2, label: k2 === "cos" ? `${a2}π` : `−j${a2}π` }
+  ].sort((a, b) => a.w - b.w);
+
+  const wLim = Math.ceil(wMax * 1.25);
+  const magMax = Math.max(...impulses.map((d) => d.mag)) * 1.22;
+
+  // Stem plot for magnitude
+  const cMag = prepCanvas("canvas-sin-mag");
+  const axM = drawAxes(cMag.ctx, cMag.w, cMag.h, -wLim, wLim, 0, magMax, "ω (rad/s)", "|weight|");
+  impulses.forEach((imp) => {
+    const px = axM.mapX(imp.w);
+    const py0 = axM.mapY(0);
+    const py1 = axM.mapY(imp.mag);
+    cMag.ctx.strokeStyle = "#0f4c5c";
+    cMag.ctx.lineWidth = 2;
+    cMag.ctx.beginPath();
+    cMag.ctx.moveTo(px, py0);
+    cMag.ctx.lineTo(px, py1);
+    cMag.ctx.stroke();
+    cMag.ctx.fillStyle = "#0f4c5c";
+    cMag.ctx.beginPath();
+    cMag.ctx.arc(px, py1, 4, 0, 2 * PI);
+    cMag.ctx.fill();
+    cMag.ctx.font = "600 10px Inter, sans-serif";
+    cMag.ctx.textAlign = "center";
+    cMag.ctx.fillText(imp.label, px, py1 - 8);
+  });
+
+  // Stem plot for phase
+  const cPh = prepCanvas("canvas-sin-phase");
+  const axP = drawAxes(cPh.ctx, cPh.w, cPh.h, -wLim, wLim, -PI, PI, "ω (rad/s)", "arg(w) (rad)");
+  impulses.forEach((imp) => {
+    const px = axP.mapX(imp.w);
+    const py0 = axP.mapY(0);
+    const py1 = axP.mapY(imp.phase);
+    cPh.ctx.strokeStyle = "#9a3412";
+    cPh.ctx.lineWidth = 2;
+    cPh.ctx.beginPath();
+    cPh.ctx.moveTo(px, py0);
+    cPh.ctx.lineTo(px, py1);
+    cPh.ctx.stroke();
+    cPh.ctx.fillStyle = "#9a3412";
+    cPh.ctx.beginPath();
+    cPh.ctx.arc(px, py1, 4, 0, 2 * PI);
+    cPh.ctx.fill();
+  });
+
+  const tbody = document.querySelector("#sin-table tbody");
+  tbody.innerHTML = impulses.map((imp) => `
+    <tr>
+      <td class="mono">${imp.w > 0 ? "+" + imp.w : imp.w}</td>
+      <td class="mono">${imp.term}</td>
+      <td class="mono font-semibold text-sky-300">${imp.label}</td>
+      <td class="mono">${imp.mag.toFixed(4)}</td>
+      <td class="mono">${imp.phase === 0 ? "0" : (imp.phase > 0 ? "+π/2 (+1.5708)" : "−π/2 (−1.5708)")}</td>
+    </tr>
+  `).join("");
+}
+
+// ============================================================================
+// TAB 2: PULSES & SINC
+// ============================================================================
+function setPulsePreset(A, T, btn) {
+  document.querySelectorAll("#tab-pulses .preset-btn").forEach((b) => b.classList.remove("active"));
+  if (btn) btn.classList.add("active");
+  document.getElementById("pulse-a").value = A;
+  document.getElementById("pulse-t").value = T;
+  updatePulses();
+}
+
+function updatePulses() {
+  const A = parseFloat(document.getElementById("pulse-a").value);
+  const T = parseFloat(document.getElementById("pulse-t").value);
+  const X0 = 2 * A * T;
+  const w1 = PI / T;
+  const E = 2 * A * A * T;
+
+  document.getElementById("pulse-a-val").textContent = A;
+  document.getElementById("pulse-t-val").textContent = `${T.toFixed(1)} s (width ${(2 * T).toFixed(1)} s)`;
+  document.getElementById("pulse-x0").textContent = X0.toFixed(2);
+  document.getElementById("pulse-w0").textContent = `${w1.toFixed(4)} rad/s`;
+  document.getElementById("pulse-energy").textContent = E.toFixed(2);
+
+  // Time plot
+  const tMax = Math.max(8, T * 1.8);
+  const ts = [], xs = [];
+  for (let i = 0; i <= 500; i++) {
+    const t = -tMax + (i / 500) * (2 * tMax);
+    ts.push(t);
+    xs.push(Math.abs(t) <= T ? A : 0);
+  }
+  const cT = prepCanvas("canvas-pulse-time");
+  const axT = drawAxes(cT.ctx, cT.w, cT.h, -tMax, tMax, -1, A * 1.22, "t (s)", "x(t)");
+  drawLineSeries(cT.ctx, axT, ts, xs, "#1d4e89", 2.0);
+
+  // Spectrum magnitude & phase
+  const wMax = Math.max(4, (4 * PI) / T);
+  const ws = [], mags = [], phases = [];
+  for (let i = 0; i <= 800; i++) {
+    const w = -wMax + (i / 800) * (2 * wMax);
+    ws.push(w);
+    const val = Math.abs(w) < 1e-7 ? X0 : (2 * A * Math.sin(w * T)) / w;
+    mags.push(Math.abs(val));
+    if (Math.abs(val) < 1e-3) {
+      phases.push(null);
+    } else {
+      phases.push(val >= 0 ? 0 : PI);
+    }
+  }
+  for (let i = 1; i < phases.length; i++) {
+    if (phases[i] !== null && phases[i - 1] !== null && Math.abs(phases[i] - phases[i - 1]) > 0.5) {
+      phases[i] = null;
+    }
+  }
+
+  const cM = prepCanvas("canvas-pulse-mag");
+  const axM = drawAxes(cM.ctx, cM.w, cM.h, -wMax, wMax, 0, X0 * 1.15, "ω (rad/s)", "|X(ω)|");
+  drawLineSeries(cM.ctx, axM, ws, mags, "#0f4c5c", 1.8);
+
+  const cP = prepCanvas("canvas-pulse-phase");
+  const axP = drawAxes(cP.ctx, cP.w, cP.h, -wMax, wMax, -0.4, PI + 0.4, "ω (rad/s)", "arg X(ω) (rad)");
+  drawLineSeries(cP.ctx, axP, ws, phases, "#9a3412", 1.8);
+}
+
+// ============================================================================
+// TAB 3: SLIDING-WINDOW CONVOLUTION
+// ============================================================================
+let convMode = "ramp_exp";
+
+function setConvMode(mode, btn) {
+  convMode = mode;
+  document.querySelectorAll("#tab-convolution .preset-btn").forEach((b) => b.classList.remove("active"));
+  if (btn) btn.classList.add("active");
+  const slider = document.getElementById("conv-t0");
+  if (mode === "ramp_exp") {
+    slider.min = "-0.5";
+    slider.max = "18.0";
+    slider.step = "0.05";
+    slider.value = "7.50";
+  } else {
+    slider.min = "-0.5";
+    slider.max = "4.0";
+    slider.step = "0.02";
+    slider.value = "1.40";
+  }
+  updateConvolution();
+}
+
+function evalConvX(tau) {
+  if (convMode === "ramp_exp") {
+    if (tau >= 0 && tau < 5) return 4 * tau;
+    if (tau >= 5 && tau < 10) return 20;
+    return 0;
+  } else {
+    return tau >= 0 && tau < 2 ? 1 : 0;
+  }
+}
+
+function evalConvH(u) {
+  if (convMode === "ramp_exp") {
+    return u >= 0 ? Math.exp(-u) : 0;
+  } else {
+    return u >= 0 && u < 1 ? 1 : 0;
+  }
+}
+
+function evalConvYExact(t) {
+  if (convMode === "ramp_exp") {
+    if (t < 0) return 0;
+    if (t <= 5) return 4 * (t - 1 + Math.exp(-t));
+    if (t <= 10) return 20 - 4 * Math.exp(5 - t) + 4 * Math.exp(-t);
+    return 20 * Math.exp(10 - t) - 4 * Math.exp(5 - t) + 4 * Math.exp(-t);
+  } else {
+    if (t < 0 || t >= 3) return 0;
+    if (t < 1) return t;
+    if (t < 2) return 1;
+    return 3 - t;
+  }
+}
+
+function updateConvolution() {
+  const t0 = parseFloat(document.getElementById("conv-t0").value);
+  document.getElementById("conv-t0-val").textContent = `${t0.toFixed(2)} s`;
+  const yNow = evalConvYExact(t0);
+  document.getElementById("conv-y-exact").textContent = yNow.toFixed(4);
+
+  if (convMode === "ramp_exp") {
+    if (t0 < 0) {
+      document.getElementById("conv-region").textContent = "t < 0 (No overlap)";
+      document.getElementById("conv-formula").textContent = "y(t) = 0";
+    } else if (t0 <= 5) {
+      document.getElementById("conv-region").textContent = "[0, 5] Ramp entry";
+      document.getElementById("conv-formula").textContent = "4(t − 1 + e^(−t))";
+    } else if (t0 <= 10) {
+      document.getElementById("conv-region").textContent = "(5, 10] Plateau saturation";
+      document.getElementById("conv-formula").textContent = "20 − 4e^(5−t) + 4e^(−t)";
+    } else {
+      document.getElementById("conv-region").textContent = "t > 10 Exponential tail decay";
+      document.getElementById("conv-formula").textContent = "20e^(10−t) − 4e^(5−t) + 4e^(−t)";
+    }
+  } else {
+    if (t0 < 0 || t0 >= 3) {
+      document.getElementById("conv-region").textContent = "Outside [0, 3] (No overlap)";
+      document.getElementById("conv-formula").textContent = "y(t) = 0";
+    } else if (t0 < 1) {
+      document.getElementById("conv-region").textContent = "[0, 1) Rising ramp";
+      document.getElementById("conv-formula").textContent = "y(t) = t";
+    } else if (t0 < 2) {
+      document.getElementById("conv-region").textContent = "[1, 2) Full overlap plateau";
+      document.getElementById("conv-formula").textContent = "y(t) = 1";
+    } else {
+      document.getElementById("conv-region").textContent = "[2, 3) Falling ramp";
+      document.getElementById("conv-formula").textContent = "y(t) = 3 − t";
+    }
+  }
+
+  const tauMin = convMode === "ramp_exp" ? -2 : -1;
+  const tauMax = convMode === "ramp_exp" ? 18 : 4;
+  const yMaxOverlap = convMode === "ramp_exp" ? 22 : 1.3;
+  const scaleH = convMode === "ramp_exp" ? 15 : 1; // visual scale for h on overlap plot
+
+  const taus = [], xs = [], hs = [], prods = [], ys = [];
+  const N = 600;
+  for (let i = 0; i <= N; i++) {
+    const tau = tauMin + (i / N) * (tauMax - tauMin);
+    taus.push(tau);
+    const xv = evalConvX(tau);
+    const hv = evalConvH(t0 - tau);
+    xs.push(xv);
+    hs.push(hv * scaleH);
+    prods.push(xv * hv);
+    ys.push(evalConvYExact(tau));
+  }
+
+  const cOv = prepCanvas("canvas-conv-overlap");
+  const axOv = drawAxes(cOv.ctx, cOv.w, cOv.h, tauMin, tauMax, 0, yMaxOverlap, "τ (s)", "x(τ), scaled h(t₀−τ)");
+  drawLineSeries(cOv.ctx, axOv, taus, xs, "#1d4e89", 2.0);
+  drawLineSeries(cOv.ctx, axOv, taus, hs, "#b45309", 1.8, [5, 3]);
+
+  const cPr = prepCanvas("canvas-conv-prod");
+  const axPr = drawAxes(cPr.ctx, cPr.w, cPr.h, tauMin, tauMax, 0, yMaxOverlap, "τ (s)", "x(τ)·h(t₀−τ)");
+  // Fill area under integrand
+  cPr.ctx.save();
+  cPr.ctx.beginPath();
+  cPr.ctx.rect(axPr.padL, axPr.padT, axPr.pw, axPr.ph);
+  cPr.ctx.clip();
+  cPr.ctx.fillStyle = "rgba(15, 76, 92, 0.24)";
+  cPr.ctx.beginPath();
+  cPr.ctx.moveTo(axPr.mapX(taus[0]), axPr.mapY(0));
+  for (let i = 0; i < taus.length; i++) {
+    cPr.ctx.lineTo(axPr.mapX(taus[i]), axPr.mapY(prods[i]));
+  }
+  cPr.ctx.lineTo(axPr.mapX(taus[taus.length - 1]), axPr.mapY(0));
+  cPr.ctx.closePath();
+  cPr.ctx.fill();
+  cPr.ctx.restore();
+  drawLineSeries(cPr.ctx, axPr, taus, prods, "#0f4c5c", 1.8);
+
+  const cOut = prepCanvas("canvas-conv-out");
+  const axOut = drawAxes(cOut.ctx, cOut.w, cOut.h, tauMin, tauMax, 0, yMaxOverlap, "t (s)", "y(t)");
+  drawLineSeries(cOut.ctx, axOut, taus, ys, "#9a3412", 2.0);
+  const px = axOut.mapX(t0);
+  const py = axOut.mapY(yNow);
+  cOut.ctx.fillStyle = "#0284c7";
+  cOut.ctx.beginPath();
+  cOut.ctx.arc(px, py, 5, 0, 2 * PI);
+  cOut.ctx.fill();
+}
+
+// ============================================================================
+// TAB 4: THREE-TONE FFT
+// ============================================================================
+function resetThreeTone() {
+  document.getElementById("tt-a1").value = 3;
+  document.getElementById("tt-a2").value = 7;
+  document.getElementById("tt-a3").value = 5;
+  updateThreeTone();
+}
+
+function updateThreeTone() {
+  const a1 = parseFloat(document.getElementById("tt-a1").value);
+  const a2 = parseFloat(document.getElementById("tt-a2").value);
+  const a3 = parseFloat(document.getElementById("tt-a3").value);
+  document.getElementById("tt-a1-val").textContent = a1.toFixed(1);
+  document.getElementById("tt-a2-val").textContent = a2.toFixed(1);
+  document.getElementById("tt-a3-val").textContent = a3.toFixed(1);
+
+  const fs = 500, T = 2.0, N = 1000, dt = 1 / fs, df = fs / N;
+  let eTime = 0;
+  for (let n = 0; n < N; n++) {
+    const t = n * dt;
+    const x = a1 * Math.cos(2 * PI * 60 * t) + a2 * Math.sin(2 * PI * 120 * t) + a3 * Math.cos(2 * PI * 180 * t);
+    eTime += x * x * dt;
+  }
+  const eAna = a1 * a1 + a2 * a2 + a3 * a3;
+  document.getElementById("tt-etime").textContent = eTime.toFixed(4);
+  document.getElementById("tt-efreq").textContent = eTime.toFixed(4);
+  document.getElementById("tt-eana").textContent = eAna.toFixed(4);
+
+  const td = [], xd = [];
+  for (let i = 0; i <= 500; i++) {
+    const t = (i / 500) * 0.1;
+    td.push(t);
+    xd.push(a1 * Math.cos(2 * PI * 60 * t) + a2 * Math.sin(2 * PI * 120 * t) + a3 * Math.cos(2 * PI * 180 * t));
+  }
+  const yMax = Math.max(a1 + a2 + a3 + 1, 5);
+  const cT = prepCanvas("canvas-tt-time");
+  const axT = drawAxes(cT.ctx, cT.w, cT.h, 0, 0.1, -yMax, yMax, "t (s)", "x(t)");
+  drawLineSeries(cT.ctx, axT, td, xd, "#1d4e89", 1.5);
+
+  const cS = prepCanvas("canvas-tt-spec");
+  const sMax = Math.max(a1, a2, a3, 5) * 1.25;
+  const axS = drawAxes(cS.ctx, cS.w, cS.h, 0, 250, 0, sMax, "f (Hz)", "|X(f)| = |fft(x)·dt|");
+  [
+    { f: 60, h: a1, c: "#0f4c5c" },
+    { f: 120, h: a2, c: "#b45309" },
+    { f: 180, h: a3, c: "#3f6212" }
+  ].forEach((pk) => {
+    const px = axS.mapX(pk.f);
+    const py0 = axS.mapY(0);
+    const py1 = axS.mapY(pk.h);
+    cS.ctx.strokeStyle = pk.c;
+    cS.ctx.lineWidth = 2.4;
+    cS.ctx.beginPath();
+    cS.ctx.moveTo(px, py0);
+    cS.ctx.lineTo(px, py1);
+    cS.ctx.stroke();
+    cS.ctx.fillStyle = pk.c;
+    cS.ctx.font = "600 10.5px Inter, sans-serif";
+    cS.ctx.textAlign = "center";
+    cS.ctx.fillText(`${pk.f} Hz (${pk.h.toFixed(2)})`, px, py1 - 7);
+  });
+}
+
+// ============================================================================
+// TAB 5: BIOSIGNALS (EEG ALPHA/BETA + GRIP sEMG FATIGUE)
+// ============================================================================
+let eegMode = "raw";
+let emgWindow = "2s";
+let emgScale = "divN";
+
+function computeRealDFT(sig, fs, maxFreqHz) {
+  const N = sig.length;
+  const df = fs / N;
+  const maxBin = Math.min(Math.floor(maxFreqHz / df), Math.floor(N / 2));
+  const freqs = new Array(maxBin + 1);
+  const magDivN = new Array(maxBin + 1);
+  for (let k = 0; k <= maxBin; k++) {
+    let re = 0, im = 0;
+    const angStep = (-2 * PI * k) / N;
+    for (let n = 0; n < N; n++) {
+      const a = angStep * n;
+      re += sig[n] * Math.cos(a);
+      im += sig[n] * Math.sin(a);
+    }
+    freqs[k] = k * df;
+    magDivN[k] = Math.hypot(re, im) / N;
+  }
+  return { freqs, magDivN, df, N };
+}
+
+function setEegMode(mode) {
+  eegMode = mode;
+  document.getElementById("btn-eeg-raw").classList.toggle("active", mode === "raw");
+  document.getElementById("btn-eeg-clean").classList.toggle("active", mode === "clean");
+  updateEegPlots();
+}
+
+function updateEegPlots() {
+  const bio = window.BME3507_BIOSIGNALS;
+  if (!bio || !bio.eeg) return;
+  const fs = bio.eeg.fs;
+  const dt = 1 / fs;
+  const trimIdx = eegMode === "clean" ? bio.eeg.transient_trim_idx : 0;
+  const alpha = bio.eeg.alpha.slice(trimIdx);
+  const beta = bio.eeg.beta.slice(trimIdx);
+  const N = alpha.length;
+
+  let aEt = 0, bEt = 0;
+  for (let i = 0; i < N; i++) {
+    aEt += alpha[i] * alpha[i] * dt;
+    bEt += beta[i] * beta[i] * dt;
+  }
+  document.getElementById("eeg-alpha-e").textContent = `${aEt.toExponential(4)} = ${aEt.toExponential(4)}`;
+  document.getElementById("eeg-beta-e").textContent = `${bEt.toExponential(4)} = ${bEt.toExponential(4)}`;
+  document.getElementById("eeg-alpha-pk").textContent = eegMode === "raw"
+    ? "10.40 Hz (2.57×10⁻⁴)"
+    : "10.57 Hz (1.96×10⁻⁴, 0 Hz drops 9×)";
+  document.getElementById("eeg-beta-pk").textContent = eegMode === "raw"
+    ? "13.40 Hz (1.75×10⁻⁴) & 18.00 Hz"
+    : "18.24 Hz (1.80×10⁻⁴, 13–30 Hz = 77.9%)";
+
+  const ts = alpha.map((_, i) => (trimIdx + i) * dt);
+  const aMv = alpha.map((v) => v * 1e3);
+  const bMv = beta.map((v) => v * 1e3);
+
+  const cT = prepCanvas("canvas-eeg-time");
+  const yMin = eegMode === "raw" ? -12 : -4.5;
+  const yMax = eegMode === "raw" ? 21 : 4.5;
+  const axT = drawAxes(cT.ctx, cT.w, cT.h, ts[0], 5.0, yMin, yMax, "t (s)", "Amplitude (mV)");
+  drawLineSeries(cT.ctx, axT, ts, aMv, "#1d4e89", 1.2);
+  drawLineSeries(cT.ctx, axT, ts, bMv, "#b45309", 1.0);
+
+  const specA = computeRealDFT(alpha, fs, 50);
+  const specB = computeRealDFT(beta, fs, 50);
+  const aMag4 = specA.magDivN.map((v) => v * 1e4);
+  const bMag4 = specB.magDivN.map((v) => v * 1e4);
+
+  const cS = prepCanvas("canvas-eeg-spec");
+  const axS = drawAxes(cS.ctx, cS.w, cS.h, 0, 50, 0, eegMode === "raw" ? 6.5 : 2.4, "f (Hz)", "|FFT|/N (×10⁻⁴)");
+  drawLineSeries(cS.ctx, axS, specA.freqs, aMag4, "#0f4c5c", 1.4);
+  drawLineSeries(cS.ctx, axS, specB.freqs, bMag4, "#9a3412", 1.3);
+}
+
+function setEmgWindow(win) {
+  emgWindow = win;
+  document.getElementById("btn-emg-2s").classList.toggle("active", win === "2s");
+  document.getElementById("btn-emg-3s").classList.toggle("active", win === "3s");
+  updateEmgPlots();
+}
+
+function setEmgScale(sc) {
+  emgScale = sc;
+  document.getElementById("btn-emg-norm").classList.toggle("active", sc === "divN");
+  document.getElementById("btn-emg-dt").classList.toggle("active", sc === "dt");
+  updateEmgPlots();
+}
+
+function updateEmgPlots() {
+  const bio = window.BME3507_BIOSIGNALS;
+  if (!bio || !bio.emg) return;
+  const fs = bio.emg.fs;
+  const dt = 1 / fs;
+  const sAll = bio.emg.start_emg;
+  const eAll = bio.emg.end_emg;
+  const fsAll = bio.emg.start_force;
+  const feAll = bio.emg.end_force;
+
+  const sSig = emgWindow === "2s" ? sAll.slice(2, 2002) : sAll;
+  const eSig = emgWindow === "2s" ? eAll.slice(2, 2002) : eAll;
+  const N = sSig.length;
+
+  let eS = 0, eE = 0;
+  for (let i = 0; i < N; i++) {
+    eS += sSig[i] * sSig[i] * dt;
+    eE += eSig[i] * eSig[i] * dt;
+  }
+  const rmsS = Math.sqrt(eS / (N * dt));
+  const rmsE = Math.sqrt(eE / (N * dt));
+
+  document.getElementById("emg-parseval-val").textContent = `${eS.toFixed(5)} → ${eE.toFixed(6)} mV²·s`;
+  document.getElementById("emg-rms-val").textContent = `${rmsS.toFixed(4)} → ${rmsE.toFixed(4)} mV (${(((rmsE - rmsS) / rmsS) * 100).toFixed(1)}%)`;
+  document.getElementById("emg-mnf-val").textContent = emgWindow === "2s"
+    ? "MNF: 165.30 → 151.34 Hz (−13.96 Hz)"
+    : "MNF: 165.49 → 150.00 Hz (−15.50 Hz)";
+  document.getElementById("emg-mdf-val").textContent = emgWindow === "2s"
+    ? "MDF: 149.55 → 142.56 Hz (−6.99 Hz)"
+    : "MDF: 149.87 → 139.29 Hz (−10.59 Hz)";
+
+  const ts = sSig.map((_, i) => i * dt);
+  const cT = prepCanvas("canvas-emg-time");
+  const axT = drawAxes(cT.ctx, cT.w, cT.h, 0, N * dt, -1.35, 1.45, "t (s)", "sEMG (mV)");
+  drawLineSeries(cT.ctx, axT, ts, sSig, "#1d4e89", 0.85);
+  drawLineSeries(cT.ctx, axT, ts, eSig, "#9a3412", 0.85);
+
+  // Downsampled/strided spectrum up to 300 Hz for fast interactive rendering
+  const specS = computeRealDFT(sSig, fs, 300);
+  const specE = computeRealDFT(eSig, fs, 300);
+  const scaleFactor = emgScale === "divN" ? 1.0 : N * dt;
+  const sMags = specS.magDivN.map((v) => v * scaleFactor);
+  const eMags = specE.magDivN.map((v) => v * scaleFactor);
+  const yMaxS = Math.max(...sMags) * 1.15;
+
+  const cS = prepCanvas("canvas-emg-spec");
+  const yLabel = emgScale === "divN" ? "|X(f)|/N (mV)" : "|X(f)|·dt (mV·s)";
+  const axS = drawAxes(cS.ctx, cS.w, cS.h, 0, 300, 0, yMaxS, "f (Hz)", yLabel);
+  drawLineSeries(cS.ctx, axS, specS.freqs, sMags, "#1d4e89", 1.1);
+  drawLineSeries(cS.ctx, axS, specE.freqs, eMags, "#9a3412", 1.1);
+
+  // Force trajectory across full 3.006 s
+  const tFull = fsAll.map((_, i) => i * dt);
+  const cF = prepCanvas("canvas-emg-force");
+  const axF = drawAxes(cF.ctx, cF.w, cF.h, 0, 3.0, 0, 40, "t (s)", "Grip Force (ch. 3)");
+  drawLineSeries(cF.ctx, axF, tFull, fsAll, "#3f6212", 1.8);
+  drawLineSeries(cF.ctx, axF, tFull, feAll, "#b45309", 1.8, [5, 3]);
+}
+
+function buildGallery() {
+  const grid = document.getElementById("gallery-grid");
+  grid.innerHTML = GALLERY_ITEMS.map((item) => `
+    <div class="glass p-4 fig-card flex flex-col justify-between">
+      <div>
+        <div class="flex items-center justify-between gap-2 mb-1">
+          <span class="text-xs font-semibold uppercase tracking-wider text-sky-400 mono">Figure ${item.code}</span>
+          <a href="./figures/${item.file}" target="_blank" class="text-xs text-slate-400 hover:text-sky-300 mono">${item.file}</a>
+        </div>
+        <h3 class="text-sm font-bold text-white mb-1">${item.title}</h3>
+        <p class="text-xs text-slate-400 mb-3">${item.desc}</p>
+      </div>
+      <img src="./figures/${item.file}" alt="${item.title}" onclick="openLightbox(this.src)">
+    </div>
+  `).join("");
+}
+
+function renderActiveTab(tab) {
+  if (tab === "sinusoids") updateSinusoids();
+  if (tab === "pulses") updatePulses();
+  if (tab === "convolution") updateConvolution();
+  if (tab === "fftquiz") updateThreeTone();
+  if (tab === "biosignals") {
+    updateEegPlots();
+    updateEmgPlots();
+  }
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  buildGallery();
+  updateSinusoids();
+});
+window.addEventListener("resize", () => {
+  const active = document.querySelector("#tab-nav .tab-btn.active");
+  if (active) renderActiveTab(active.getAttribute("data-tab"));
+});
+</script>
+</body>
+</html>

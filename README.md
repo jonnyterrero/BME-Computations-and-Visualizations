@@ -15,6 +15,7 @@ Computational models, interactive visualizations, in-class work, and homework co
 | [Biomechanics](biomechanics/) | Sagittal-plane knee torque and patellar-tendon force | [knee simulator](https://jonnyterrero.github.io/BME-Computations-and-Visualizations/biomechanics/simulator.html) |
 | [Human Physiology for Engineers](human-physiology-for-engineers/) | Windkessel blood pressure, left-heart PV loops, glucose-insulin, cell populations, diffusion and membrane potential, enzyme kinetics, Hodgkin-Huxley | [visualized examples](https://jonnyterrero.github.io/BME-Computations-and-Visualizations/human-physiology-for-engineers/visualized-examples/index.html) |
 | [Bioperformance of Materials](bioperformance-of-materials/) | Graphene oxide fibroblast recovery synthesis and slide deck | [dashboard](https://jonnyterrero.github.io/BME-Computations-and-Visualizations/bioperformance-of-materials/dashboard.html) |
+| [Signals and Systems (BME 3507C)](visualizations/bme3507c-fourier-convolution/) | Continuous-time Fourier transform impulse pairs, rectangular pulse sinc spectra, sliding-window convolution, three-tone FFT, Alpha/Beta EEG spectral analysis, and forearm grip-strength sEMG fatigue & statistical testing | [interactive explorer](https://jonnyterrero.github.io/BME-Computations-and-Visualizations/visualizations/bme3507c-fourier-convolution/index.html) |
 
 ## Layout
 

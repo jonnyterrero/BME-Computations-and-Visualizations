@@ -16,10 +16,10 @@ Run from the repository root:
 
     python visualizations/bme3507c-fourier-convolution/generate_figures.py
 
-The alpha/beta figure needs the course export
-``sophia1eyesclosed_Export_alpha_beta.txt`` (tab-separated Alpha, Beta).
-Pass it with --biosignal. Grip-strength and statistical-analysis EMG
-arrays are not in that export; those scripts are not plotted.
+By default, ``generate_figures.py`` loads the bundled course exports in
+``data/sophia1eyesclosed_Export_alpha_beta.txt``, ``data/emg_squeeze_start.csv``,
+and ``data/emg_squeeze_end.csv`` via ``ft_biosignals_figures.py`` and
+``emg_grip_figures.py`` to regenerate all 14 figures (``01a`` through ``11``).
 """
 
 from __future__ import annotations
@@ -29,6 +29,10 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
+
+from emg_grip_figures import DEFAULT_END_CSV, DEFAULT_START_CSV, generate_all_emg_figures
+from ft_biosignals_figures import biosignals as generate_biosignal_figures
+from ft_biosignals_figures import default_biosignal_path
 
 HERE = Path(__file__).resolve().parent
 FIG = HERE / "figures"
@@ -557,84 +561,8 @@ def quiz_matrices() -> dict:
 
 
 def biosignals(path: Path) -> dict:
-    """FT_Biosignals_1.mlx using sophia1eyesclosed_Export_alpha_beta.txt."""
-    data = np.loadtxt(path, skiprows=1)
-    alpha, beta = data[:, 0], data[:, 1]
-    fs = 200.0
-    N = alpha.size
-    dt = 1.0 / fs
-    t = np.arange(N) * dt
-    df = fs / N
-    f = np.arange(N) * df
-
-    def spectrum(sig: np.ndarray) -> tuple[np.ndarray, float, float, float]:
-        spec = np.fft.fft(sig)
-        mag = np.abs(spec) / N
-        e_time = float(np.sum(np.abs(sig) ** 2) * dt)
-        e_freq = float(np.sum(np.abs(spec) ** 2) * df / (fs**2))
-        # Alpha cell in the live script sums |x|^2 instead of |X|^2.
-        e_buggy = float(np.sum(np.abs(sig) ** 2) * df / (fs**2))
-        return mag, e_time, e_freq, e_buggy
-
-    a_mag, a_et, a_ef, a_bug = spectrum(alpha)
-    b_mag, b_et, b_ef, _ = spectrum(beta)
-    half = slice(0, N // 2)
-
-    def peak_in(mag: np.ndarray, lo: float, hi: float) -> tuple[float, float]:
-        band = (f >= lo) & (f <= hi)
-        k = int(np.argmax(np.where(band, mag, 0.0)))
-        return float(f[k]), float(mag[k])
-
-    a_f, a_pk = peak_in(a_mag, 0.5, 50)
-    b_f, b_pk = peak_in(b_mag, 0.5, 50)
-    a_band_f, a_band_pk = peak_in(a_mag, 8, 12)
-    b_band_f, b_band_pk = peak_in(b_mag, 13, 30)
-
-    fig, axes = plt.subplots(2, 2, figsize=(10.6, 7.0))
-    axes[0, 0].plot(t, alpha, color=C_TIME, lw=0.9)
-    axes[0, 0].set_title("Alpha export, time")
-    axes[0, 0].set_xlabel("t (s)")
-    axes[0, 0].set_ylabel("amplitude")
-    axes[0, 1].plot(f[half], a_mag[half], color=C_MAG, lw=1.0)
-    axes[0, 1].axvline(a_band_f, color=C_SECOND, lw=0.8, ls="--")
-    axes[0, 1].set_xlim(0, 50)
-    axes[0, 1].set_title(f"Alpha spectrum    8–12 Hz peak {a_band_pk:.3g} at {a_band_f:.1f} Hz")
-    axes[0, 1].set_xlabel("f (Hz)")
-    axes[0, 1].set_ylabel("|FFT| / N")
-    axes[1, 0].plot(t, beta, color=C_SECOND, lw=0.9)
-    axes[1, 0].set_title("Beta export, time")
-    axes[1, 0].set_xlabel("t (s)")
-    axes[1, 0].set_ylabel("amplitude")
-    axes[1, 1].plot(f[half], b_mag[half], color=C_PHASE, lw=1.0)
-    axes[1, 1].axvline(b_band_f, color=C_MAG, lw=0.8, ls="--")
-    axes[1, 1].set_xlim(0, 50)
-    axes[1, 1].set_title(f"Beta spectrum    13–30 Hz peak {b_band_pk:.3g} at {b_band_f:.1f} Hz")
-    axes[1, 1].set_xlabel("f (Hz)")
-    axes[1, 1].set_ylabel("|FFT| / N")
-    fig.suptitle(
-        f"FT_Biosignals_1    N={N}, fs={fs:.0f} Hz    "
-        f"Eα time {a_et:.6g} / freq {a_ef:.6g}    Eβ time {b_et:.6g} / freq {b_ef:.6g}",
-        fontsize=11,
-    )
-    fig.tight_layout(rect=(0, 0, 1, 0.95))
-    save(fig, "09_alpha_beta_biosignals.png")
-    return {
-        "N": int(N),
-        "fs": fs,
-        "alpha_E_time": a_et,
-        "alpha_E_freq": a_ef,
-        "alpha_E_freq_as_written": a_bug,
-        "alpha_low_peak_Hz": a_f,
-        "alpha_low_peak_mag": a_pk,
-        "alpha_band_peak_Hz": a_band_f,
-        "alpha_band_peak_mag": a_band_pk,
-        "beta_E_time": b_et,
-        "beta_E_freq": b_ef,
-        "beta_low_peak_Hz": b_f,
-        "beta_low_peak_mag": b_pk,
-        "beta_band_peak_Hz": b_band_f,
-        "beta_band_peak_mag": b_band_pk,
-    }
+    """Delegate FT_Biosignals_1 figures (09 and 09b) to ft_biosignals_figures."""
+    return generate_biosignal_figures(path)
 
 
 def main() -> None:
@@ -642,8 +570,20 @@ def main() -> None:
     parser.add_argument(
         "--biosignal",
         type=Path,
-        default=None,
-        help="Path to sophia1eyesclosed_Export_alpha_beta.txt",
+        default=default_biosignal_path(),
+        help="Path to sophia1eyesclosed_Export_alpha_beta.txt (default: data/sophia1eyesclosed_Export_alpha_beta.txt)",
+    )
+    parser.add_argument(
+        "--emg-start",
+        type=Path,
+        default=DEFAULT_START_CSV,
+        help="Path to start-squeeze EMG CSV (default: data/emg_squeeze_start.csv)",
+    )
+    parser.add_argument(
+        "--emg-end",
+        type=Path,
+        default=DEFAULT_END_CSV,
+        help="Path to end-squeeze EMG CSV (default: data/emg_squeeze_end.csv)",
     )
     args = parser.parse_args()
 
@@ -679,7 +619,16 @@ def main() -> None:
     trap = convolution_notes_trapezoid()
     signals_intro()
     quiz = quiz_matrices()
-    bio = biosignals(args.biosignal) if args.biosignal else None
+    bio = (
+        biosignals(args.biosignal)
+        if (args.biosignal and args.biosignal.exists())
+        else None
+    )
+    emg = (
+        generate_all_emg_figures(args.emg_start, args.emg_end)
+        if (args.emg_start.exists() and args.emg_end.exists())
+        else None
+    )
 
     print("PULSE", pulse)
     print("TONES", tones)
@@ -688,6 +637,17 @@ def main() -> None:
     print("TRAP", trap)
     print("QUIZ", quiz)
     print("BIO", bio)
+    print(
+        "EMG",
+        {
+            "start_2s_E": emg["fatigue_analysis"]["window_2s_start"]["E_time_mv2s"],
+            "end_2s_E": emg["fatigue_analysis"]["window_2s_end"]["E_time_mv2s"],
+            "delta_MNF_Hz": emg["fatigue_analysis"]["fatigue_shift_2s"]["delta_mnf_hz"],
+            "delta_MDF_Hz": emg["fatigue_analysis"]["fatigue_shift_2s"]["delta_mdf_hz"],
+        }
+        if emg
+        else None,
+    )
     for item in results:
         print("SIN", item["signal"])
         for imp in item["impulses"]:
