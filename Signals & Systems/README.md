@@ -2,7 +2,7 @@
 
 Visualizations, analytical derivations, experimental biosignal analyses, and an interactive browser workbench for the **Signals and Systems (BME 3507C, Spring 2026)** MATLAB exercises and laboratory reports:
 
-- **Interactive Explorer (`index.html`)**: [Open `visualizations/bme3507c-fourier-convolution/index.html`](./index.html) (or on GitHub Pages at [`jonnyterrero.github.io/BME-Computations-and-Visualizations/visualizations/bme3507c-fourier-convolution/index.html`](https://jonnyterrero.github.io/BME-Computations-and-Visualizations/visualizations/bme3507c-fourier-convolution/index.html)) — a zero-build HTML5/CSS/JS interactive explorer featuring live sliders and real experimental datasets (`interactive/biosignal-data.js`) across 6 tabs:
+- **Interactive Explorer (`index.html`)**: [Open `Signals & Systems/index.html`](./index.html) (or on GitHub Pages at [`jonnyterrero.github.io/BME-Computations-and-Visualizations/Signals & Systems/index.html`](https://jonnyterrero.github.io/BME-Computations-and-Visualizations/Signals%20%26%20Systems/index.html)) — a zero-build HTML5/CSS/JS interactive explorer featuring live sliders and real experimental datasets (`interactive/biosignal-data.js`) across 6 tabs:
   1. **Sinusoid FTs (`01a`–`01c`)**: Two-tone continuous-time Fourier impulse pairs with live magnitude and phase stem plots.
   2. **Pulses, Sinc & Parseval (`02`, `04`)**: Symmetric and causal rectangular pulses, $\mathrm{sinc}$ zero crossings, and Parseval energy verification.
   3. **Sliding-Window Convolution (`05`–`06`)**: Interactive $t_0$ time-shift slider showing $x(\tau)$, flipped $h(t_0-\tau)$, integrand overlap $x(\tau)h(t_0-\tau)$, and exact piecewise closed-form output $y(t)$.
@@ -15,14 +15,14 @@ Visualizations, analytical derivations, experimental biosignal analyses, and an 
 All 14 PNGs (`01a` through `11`) are generated reproducibly from the repository root with zero external arguments required:
 
 ```bash
-python3 visualizations/bme3507c-fourier-convolution/generate_figures.py
+python3 "Signals & Systems/generate_figures.py"
 ```
 
 Individual biosignal and sEMG modules can also be run directly:
 
 ```bash
-python3 visualizations/bme3507c-fourier-convolution/ft_biosignals_figures.py
-python3 visualizations/bme3507c-fourier-convolution/emg_grip_figures.py
+python3 "Signals & Systems/ft_biosignals_figures.py"
+python3 "Signals & Systems/emg_grip_figures.py"
 ```
 
 ---

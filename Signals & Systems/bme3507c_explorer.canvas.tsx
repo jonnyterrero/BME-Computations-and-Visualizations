@@ -2434,7 +2434,7 @@ export default function Bme3507cVisualizationsExplorer() {
               onClick={() =>
                 dispatch({
                   type: "openFile",
-                  path: "visualizations/bme3507c-fourier-convolution/generate_figures.py",
+                  path: "Signals & Systems/generate_figures.py",
                 })
               }
             >
@@ -2445,7 +2445,7 @@ export default function Bme3507cVisualizationsExplorer() {
               onClick={() =>
                 dispatch({
                   type: "openFile",
-                  path: "visualizations/bme3507c-fourier-convolution/README.md",
+                  path: "Signals & Systems/README.md",
                 })
               }
             >

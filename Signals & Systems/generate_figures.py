@@ -14,7 +14,7 @@ A pulse of amplitude A on [-T, T] has
 
 Run from the repository root:
 
-    python visualizations/bme3507c-fourier-convolution/generate_figures.py
+    python "Signals & Systems/generate_figures.py"
 
 By default, ``generate_figures.py`` loads the bundled course exports in
 ``data/sophia1eyesclosed_Export_alpha_beta.txt``, ``data/emg_squeeze_start.csv``,

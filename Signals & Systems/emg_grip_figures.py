@@ -13,7 +13,7 @@ Reproduces, cross-references, and extends the two MATLAB Live Scripts and report
 
 Run from the repository root:
 
-    python visualizations/bme3507c-fourier-convolution/emg_grip_figures.py
+    python "Signals & Systems/emg_grip_figures.py"
 """
 
 from __future__ import annotations
