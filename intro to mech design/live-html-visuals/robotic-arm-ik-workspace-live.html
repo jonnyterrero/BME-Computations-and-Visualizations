@@ -1,639 +1,882 @@
-<div id="robotic-arm-ik-workspace-live" class="vis-section-stack">
-  <p class="vis-sr-only">Interactive 4-DOF robotic arm visualization featuring a live 2D planar inverse kinematics solver and workspace diagram, an adjustable exponential moving average anti-jitter filter chart, and the nine-state autonomous ultrasonic pick-and-place timeline.</p>
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Intro to Mechatronic Design — 4-DOF Robotic Arm Inverse Kinematics &amp; Jitter Filter</title>
+<meta name="description" content="Interactive 4-DOF robotic arm inverse kinematics simulator: 2-link planar Law of Cosines + base rotation solver (L1=100mm, L_eff=80mm, z0=50mm), reachable workspace annulus, EMA anti-jitter filter, and 9-state autonomous pick-and-place timeline.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root, :root[data-theme="dark"] {
+    --bg: #0b1220;
+    --bg-grad-1: rgba(56, 189, 248, 0.08);
+    --bg-grad-2: rgba(52, 211, 153, 0.06);
+    --panel: #111c30;
+    --panel-2: #16233b;
+    --panel-3: #1e2f4d;
+    --canvas-bg: #0a1120;
+    --line: rgba(148, 163, 184, 0.16);
+    --line-2: rgba(148, 163, 184, 0.28);
+    --ink: #e7eef8;
+    --ink-dim: #9fb0c9;
+    --ink-mut: #6c7f9c;
+    --accent: #38bdf8;
+    --accent-2: #34d399;
+    --accent-3: #fbbf24;
+    --accent-4: #f87171;
+    --color-text-primary: #e7eef8;
+    --color-text-secondary: #9fb0c9;
+    --color-bg-primary: #0b1220;
+    --color-bg-secondary: #111c30;
+    --color-border-primary: rgba(148, 163, 184, 0.22);
+    --background: #0b1220;
+    --foreground: #e7eef8;
+    --card: #142038;
+    --muted: #1b2b48;
+    --muted-foreground: #9fb0c9;
+    --border: rgba(148, 163, 184, 0.25);
+    --blue: #38bdf8;
+    --orange: #fb923c;
+    --purple: #a78bfa;
+    --green: #34d399;
+    --yellow: #fbbf24;
+    --danger: #f87171;
+    --shadow: 0 8px 28px rgba(2, 6, 23, 0.38);
+    --radius: 14px;
+    --sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color-scheme: dark;
+  }
 
-  <style>
-    #robotic-arm-ik-workspace-live .ik-diagram-svg {
-      display: block;
-      width: 100%;
-      height: auto;
-    }
-    #robotic-arm-ik-workspace-live .ik-link-l1 {
-      fill: none;
-      stroke: var(--blue);
-      stroke-width: 4.5px;
-      stroke-linecap: round;
-      vector-effect: non-scaling-stroke;
-    }
-    #robotic-arm-ik-workspace-live .ik-link-l2 {
-      fill: none;
-      stroke: var(--orange);
-      stroke-width: 4px;
-      stroke-linecap: round;
-      vector-effect: non-scaling-stroke;
-    }
-    #robotic-arm-ik-workspace-live .ik-link-ghost {
-      fill: none;
-      stroke: var(--muted-foreground);
-      stroke-width: 2px;
-      stroke-dasharray: 4 4;
-      stroke-linecap: round;
-      vector-effect: non-scaling-stroke;
-    }
-    #robotic-arm-ik-workspace-live .ik-guide {
-      fill: none;
-      stroke: var(--border);
-      stroke-width: 1px;
-      stroke-dasharray: 3 3;
-      vector-effect: non-scaling-stroke;
-    }
-    #robotic-arm-ik-workspace-live .ik-bound-outer {
-      fill: none;
-      stroke: var(--foreground);
-      stroke-width: 1.25px;
-      stroke-dasharray: 5 3;
-      vector-effect: non-scaling-stroke;
-    }
-    #robotic-arm-ik-workspace-live .ik-bound-inner {
-      fill: none;
-      stroke: var(--danger);
-      stroke-width: 1.25px;
-      stroke-dasharray: 3 3;
-      vector-effect: non-scaling-stroke;
-    }
-  </style>
+  :root[data-theme="light"] {
+    --bg: #f1f5f9;
+    --bg-grad-1: rgba(14, 165, 233, 0.07);
+    --bg-grad-2: rgba(16, 185, 129, 0.06);
+    --panel: #ffffff;
+    --panel-2: #f8fafc;
+    --panel-3: #e2e8f0;
+    --canvas-bg: #ffffff;
+    --line: rgba(15, 23, 42, 0.11);
+    --line-2: rgba(15, 23, 42, 0.22);
+    --ink: #0f172a;
+    --ink-dim: #334155;
+    --ink-mut: #64748b;
+    --accent: #0284c7;
+    --accent-2: #059669;
+    --accent-3: #d97706;
+    --accent-4: #dc2626;
+    --color-text-primary: #0f172a;
+    --color-text-secondary: #334155;
+    --color-bg-primary: #f1f5f9;
+    --color-bg-secondary: #ffffff;
+    --color-border-primary: rgba(15, 23, 42, 0.18);
+    --background: #ffffff;
+    --foreground: #0f172a;
+    --card: #f8fafc;
+    --muted: #e2e8f0;
+    --muted-foreground: #475569;
+    --border: rgba(15, 23, 42, 0.18);
+    --blue: #0284c7;
+    --orange: #ea580c;
+    --purple: #7c3aed;
+    --green: #059669;
+    --yellow: #d97706;
+    --danger: #dc2626;
+    --shadow: 0 4px 18px rgba(15, 23, 42, 0.06);
+    color-scheme: light;
+  }
 
-  <div class="vis-controls">
-    <label class="vis-form-label" for="ik-wpt-select">
-      <span>Autonomous waypoint preset</span>
-      <select id="ik-wpt-select" class="vis-form-select">
-        <option value="home">1. HOME / RESET (r=70, z=90, θ=0°)</option>
-        <option value="scan">2. SCAN SWEEP (r=168, z=50, θ=60°)</option>
-        <option value="approach" selected>3. APPROACH BALL (r=135, z=30, θ=60°)</option>
-        <option value="pickup">4. PICKUP / GRASP (r=135, z=0, θ=60°)</option>
-        <option value="lift">5. LIFT PAYLOAD (r=135, z=60, θ=60°)</option>
-        <option value="drop">6. DROP / TRANSFER (r=80, z=100, θ=170°)</option>
-      </select>
-    </label>
-    <label class="vis-form-label" for="ik-r-range">
-      <span>Radial reach r (mm)</span>
-      <output id="ik-r-output" class="vis-form-value" for="ik-r-range">135 mm</output>
-      <input id="ik-r-range" class="vis-form-range" type="range" min="10" max="180" step="1" value="135" />
-    </label>
-    <label class="vis-form-label" for="ik-z-range">
-      <span>Vertical height z (mm)</span>
-      <output id="ik-z-output" class="vis-form-value" for="ik-z-range">30 mm</output>
-      <input id="ik-z-range" class="vis-form-range" type="range" min="0" max="210" step="1" value="30" />
-    </label>
-    <label class="vis-form-label" for="ik-yaw-range">
-      <span>Base yaw θ_base (Pin D5)</span>
-      <output id="ik-yaw-output" class="vis-form-value" for="ik-yaw-range">60°</output>
-      <input id="ik-yaw-range" class="vis-form-range" type="range" min="0" max="180" step="1" value="60" />
-    </label>
-  </div>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background-color: var(--bg);
+    background-image:
+      radial-gradient(1200px 600px at 80% -8%, var(--bg-grad-1), transparent 60%),
+      radial-gradient(900px 500px at 8% 108%, var(--bg-grad-2), transparent 60%);
+    background-attachment: fixed;
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .wrap { max-width: 1320px; margin: 0 auto; padding: 20px 18px 64px; }
+  header.hero { display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; }
+  .top-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+  .crumb { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 12.5px; color: var(--ink-mut); }
+  .crumb a { font-weight: 600; }
+  .eyebrow { font-family: var(--mono); font-size: 11.5px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); }
+  .hero h1 { margin: 0; font-size: clamp(23px, 3.2vw, 34px); font-weight: 700; letter-spacing: -0.025em; line-height: 1.15; }
+  .hero p.sub { margin: 0; max-width: 90ch; color: var(--ink-dim); font-size: 14.5px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 2px; }
+  .chip { font-family: var(--mono); font-size: 11px; font-weight: 500; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line-2); color: var(--ink-dim); background: rgba(148, 163, 184, 0.06); }
+  .theme-btn { appearance: none; border: 1px solid var(--line-2); background: var(--panel); color: var(--ink-dim); font-family: var(--sans); font-size: 12px; font-weight: 600; padding: 6px 11px; border-radius: 9px; cursor: pointer; transition: 0.15s; }
+  .theme-btn:hover { color: var(--ink); border-color: var(--accent); }
+  .nav-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; padding: 8px; background: var(--panel); border: 1px solid var(--line-2); border-radius: 12px; }
+  .nav-pill { padding: 7px 13px; border-radius: 8px; font-size: 12.5px; font-weight: 600; color: var(--ink-dim); border: 1px solid transparent; }
+  .nav-pill:hover { color: var(--ink); background: rgba(148, 163, 184, 0.09); text-decoration: none; }
+  .nav-pill.active { background: var(--accent); color: #0b1220; }
 
-  <div class="vis-grid">
-    <div class="vis-card vis-stat-card">
-      <div class="vis-stat-label">Chord distance D (22–171 mm)</div>
-      <div id="ik-stat-d" class="vis-stat-value">136.5 mm</div>
-    </div>
-    <div class="vis-card vis-stat-card">
-      <div class="vis-stat-label">Geometric angles (q1, q2)</div>
-      <div id="ik-stat-geo" class="vis-stat-value">+25.1°, -64.2°</div>
-    </div>
-    <div class="vis-card vis-stat-card">
-      <div class="vis-stat-label">Calibrated servos (E, F, W)</div>
-      <div id="ik-stat-servo" class="vis-stat-value">60°, 80°, 169°</div>
-    </div>
-    <div class="vis-card vis-stat-card">
-      <div class="vis-stat-label">Solver status (arm_kinematics.h)</div>
-      <div id="ik-stat-valid" class="vis-stat-value">Valid (Elbow-Up)</div>
-    </div>
-  </div>
+  .vis-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }
+  .vis-section-stack { display: flex; flex-direction: column; gap: 18px; }
+  .vis-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; box-shadow: var(--shadow); }
+  .vis-form-label { display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; font-weight: 600; color: var(--ink-dim); }
+  .vis-form-value { font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--accent); }
+  .vis-form-range { width: 100%; accent-color: var(--accent); cursor: pointer; }
+  .vis-form-select { width: 100%; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--panel-2); color: var(--ink); font-family: var(--sans); font-size: 12.5px; font-weight: 500; }
+  .vis-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+  .vis-card { background: linear-gradient(180deg, var(--panel), var(--panel-2)); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; box-shadow: var(--shadow); }
+  .vis-stat-label { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-mut); }
+  .vis-stat-value { font-family: var(--mono); font-size: 16px; font-weight: 700; color: var(--ink); margin-top: 4px; }
+  .vis-column { display: flex; flex-direction: column; gap: 12px; background: linear-gradient(180deg, var(--panel), var(--panel-2)); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); }
+  .vis-chart-figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+  .vis-chart-meta { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .vis-chart-meta-copy h3 { margin: 0; font-size: 15px; font-weight: 700; color: var(--ink); }
+  .vis-chart-meta-copy span { font-size: 12px; color: var(--ink-mut); font-family: var(--mono); }
+  .vis-legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--ink-dim); }
+  .vis-legend-item { display: inline-flex; align-items: center; gap: 6px; }
+  .vis-swatch { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+  .vis-swatch.vis-blue { background: var(--blue); }
+  .vis-swatch.vis-orange { background: var(--orange); }
+  .vis-swatch.vis-purple { background: var(--purple); }
+  .vis-swatch.vis-green { background: var(--green); }
+  .vis-swatch.vis-fg { background: var(--ink-mut); }
+  .vis-chart { display: block; width: 100%; height: 240px; background: var(--canvas-bg); border: 1px solid var(--line); border-radius: 10px; }
+  .vis-chart-text { font-family: var(--mono); font-size: 11px; }
+  .vis-line { fill: none; stroke-width: 2.4px; stroke-linecap: round; stroke-linejoin: round; }
+  .vis-line.vis-blue { stroke: var(--blue); }
+  .vis-line.vis-orange { stroke: var(--orange); }
+  .vis-line.vis-purple { stroke: var(--purple); }
+  .vis-line.vis-green { stroke: var(--green); }
+  .vis-line.vis-fg { stroke: var(--ink-mut); stroke-dasharray: 3 3; stroke-width: 1.5px; }
+  .vis-mark.vis-blue { fill: var(--blue); stroke: var(--canvas-bg); stroke-width: 1.2px; }
+  .vis-mark.vis-orange { fill: var(--orange); stroke: var(--canvas-bg); stroke-width: 1.2px; }
+  .vis-mark.vis-purple { fill: var(--purple); stroke: var(--canvas-bg); stroke-width: 1.2px; }
+  .vis-mark.vis-green { fill: var(--green); stroke: var(--canvas-bg); stroke-width: 1.2px; }
+  .vis-reference-guide { stroke: var(--accent-3); stroke-width: 1.4px; stroke-dasharray: 4 4; }
+  .fig-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; margin-top: 24px; }
+  .fig-card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
+  .fig-card img { width: 100%; height: auto; display: block; background: #fff; }
+  .fig-card .cap { padding: 12px 14px; font-size: 12.5px; color: var(--ink-dim); }
+  .fig-card .cap strong { color: var(--ink); display: block; margin-bottom: 3px; }
+  footer.foot { margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--ink-mut); }
+</style>
+<script>
+  (function () {
+    function Selection(nodes) { this._nodes = nodes || []; }
+    Selection.prototype.selectAll = function (sel) {
+      var out = [];
+      this._nodes.forEach(function (n) {
+        if (sel === "*") out.push.apply(out, Array.from(n.children));
+        else out.push.apply(out, Array.from(n.querySelectorAll(sel)));
+      });
+      var s = new Selection(out); s._parent = this._nodes[0]; return s;
+    };
+    Selection.prototype.remove = function () {
+      this._nodes.forEach(function (n) { if (n.parentNode) n.parentNode.removeChild(n); });
+      return this;
+    };
+    Selection.prototype.append = function (tag) {
+      var ns = "http://www.w3.org/2000/svg";
+      var created = this._nodes.map(function (p) {
+        var el = document.createElementNS(ns, tag);
+        p.appendChild(el);
+        if (p.__datum !== undefined) el.__datum = p.__datum;
+        return el;
+      });
+      return new Selection(created);
+    };
+    Selection.prototype.datum = function (d) {
+      this._nodes.forEach(function (n) { n.__datum = d; });
+      return this;
+    };
+    Selection.prototype.data = function (arr) {
+      var parent = this._parent;
+      return {
+        enter: function () {
+          return {
+            append: function (tag) {
+              var ns = "http://www.w3.org/2000/svg";
+              var created = arr.map(function (d) {
+                var el = document.createElementNS(ns, tag);
+                el.__datum = d;
+                if (parent) parent.appendChild(el);
+                return el;
+              });
+              return new Selection(created);
+            }
+          };
+        }
+      };
+    };
+    Selection.prototype.attr = function (k, v) {
+      this._nodes.forEach(function (n, idx) {
+        var val = typeof v === "function" ? v(n.__datum, idx) : v;
+        if (val !== null && val !== undefined) n.setAttribute(k, String(val));
+      });
+      return this;
+    };
 
-  <div class="vis-column">
-    <div class="vis-chart-meta">
-      <div class="vis-chart-meta-copy">
-        <h3>Planar 2-link inverse kinematics and reachable annulus</h3>
-        <span>L1 = 100 mm, L_eff = 80 mm, z0 = 50 mm pivot</span>
+    window.d3 = {
+      select: function (el) { return new Selection([el]); },
+      range: function (start, stop, step) {
+        step = step || 1;
+        var out = [];
+        for (var v = start; v < stop; v += step) out.push(v);
+        return out;
+      },
+      scaleLinear: function () {
+        var dom = [0, 1], rng = [0, 1];
+        function scale(x) {
+          var t = (x - dom[0]) / ((dom[1] - dom[0]) || 1);
+          return rng[0] + t * (rng[1] - rng[0]);
+        }
+        scale.domain = function (d) { if (!arguments.length) return dom; dom = d; return scale; };
+        scale.range = function (r) { if (!arguments.length) return rng; rng = r; return scale; };
+        return scale;
+      },
+      line: function () {
+        var xFn = function (d) { return d[0]; }, yFn = function (d) { return d[1]; };
+        function gen(data) {
+          if (!data || !data.length) return "";
+          return data.map(function (d, i) {
+            return (i === 0 ? "M " : "L ") + xFn(d, i).toFixed(1) + " " + yFn(d, i).toFixed(1);
+          }).join(" ");
+        }
+        gen.x = function (f) { xFn = f; return gen; };
+        gen.y = function (f) { yFn = f; return gen; };
+        return gen;
+      }
+    };
+
+    window.chart = {
+      draw: function (svgEl, cb) {
+        function run() {
+          var w = Math.max(320, svgEl.clientWidth || (svgEl.parentElement && svgEl.parentElement.clientWidth) || 720);
+          var h = Math.max(210, svgEl.clientHeight || 240);
+          svgEl.setAttribute("viewBox", "0 0 " + w + " " + h);
+          cb({ width: w, height: h });
+        }
+        run();
+        window.addEventListener("resize", run);
+      },
+      frame: function (svgEl, opts) {
+        var vb = (svgEl.getAttribute("viewBox") || "0 0 720 240").split(" ").map(Number);
+        var w = vb[2] || 720, h = vb[3] || 240;
+        var x0 = 52, x1 = w - 20, y0 = 16, y1 = h - 38;
+        opts.x.range([x0, x1]);
+        opts.y.range([y1, y0]);
+        var ns = "http://www.w3.org/2000/svg";
+        var g = document.createElementNS(ns, "g");
+        svgEl.appendChild(g);
+
+        var yDom = opts.y.domain();
+        var yCount = opts.yTicks || 5;
+        for (var i = 0; i <= yCount; i++) {
+          var yv = yDom[0] + (i / yCount) * (yDom[1] - yDom[0]);
+          var yp = opts.y(yv);
+          if (opts.yGrid) {
+            var gl = document.createElementNS(ns, "line");
+            gl.setAttribute("x1", x0); gl.setAttribute("x2", x1);
+            gl.setAttribute("y1", yp.toFixed(1)); gl.setAttribute("y2", yp.toFixed(1));
+            gl.setAttribute("stroke", "var(--border)");
+            gl.setAttribute("stroke-dasharray", "2 3");
+            g.appendChild(gl);
+          }
+          var yt = document.createElementNS(ns, "text");
+          yt.setAttribute("x", x0 - 8); yt.setAttribute("y", (yp + 4).toFixed(1));
+          yt.setAttribute("text-anchor", "end");
+          yt.setAttribute("class", "vis-chart-text");
+          yt.setAttribute("fill", "var(--muted-foreground)");
+          yt.textContent = opts.yFormat ? opts.yFormat(yv) : yv.toFixed(0);
+          g.appendChild(yt);
+        }
+
+        var xDom = opts.x.domain();
+        var xVals = opts.xTickValues || (function () {
+          var cnt = opts.xTicks || 6, arr = [];
+          for (var j = 0; j <= cnt; j++) arr.push(xDom[0] + (j / cnt) * (xDom[1] - xDom[0]));
+          return arr;
+        })();
+        xVals.forEach(function (xv) {
+          var xp = opts.x(xv);
+          var xt = document.createElementNS(ns, "text");
+          xt.setAttribute("x", xp.toFixed(1)); xt.setAttribute("y", y1 + 16);
+          xt.setAttribute("text-anchor", "middle");
+          xt.setAttribute("class", "vis-chart-text");
+          xt.setAttribute("fill", "var(--muted-foreground)");
+          xt.textContent = opts.xFormat ? opts.xFormat(xv) : xv.toFixed(1);
+          g.appendChild(xt);
+        });
+
+        if (opts.xLabel) {
+          var xl = document.createElementNS(ns, "text");
+          xl.setAttribute("x", ((x0 + x1) / 2).toFixed(1)); xl.setAttribute("y", h - 6);
+          xl.setAttribute("text-anchor", "middle");
+          xl.setAttribute("class", "vis-chart-text");
+          xl.setAttribute("fill", "var(--muted-foreground)");
+          xl.textContent = opts.xLabel;
+          g.appendChild(xl);
+        }
+        return { x: opts.x, y: opts.y, x0: x0, x1: x1, y0: y0, y1: y1 };
+      }
+    };
+  })();
+</script>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div class="top-bar">
+      <div class="crumb">
+        <a href="../../index.html">&larr; All BME Courses</a>
+        <span>/</span>
+        <a href="../index.html">Intro to Mechatronic Design Workbench</a>
+        <span>/</span>
+        <span>4-DOF Robotic Arm IK &amp; Jitter Filter</span>
+        <span>/</span>
+        <a href="../README.md">Course README</a>
       </div>
-      <div class="vis-legend">
-        <span class="vis-legend-item"><span class="vis-swatch vis-blue"></span>Forearm L1 (100 mm)</span>
-        <span class="vis-legend-item"><span class="vis-swatch vis-orange"></span>Wrist+Gripper L_eff (80 mm)</span>
-        <span class="vis-legend-item"><span class="vis-swatch vis-green"></span>Waypoints</span>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button id="themeToggle" class="theme-btn" type="button">Theme: Dark</button>
       </div>
     </div>
-    <div id="ik-ws-container">
-      <svg id="ik-ws-svg" class="ik-diagram-svg" role="img" aria-label="2D planar inverse kinematics diagram showing links L1 and L_eff inside the reachable workspace annulus"></svg>
+    <div class="eyebrow">Intro to Mechatronic Design &middot; 4-DOF Analytical Kinematics &amp; Signal Conditioning</div>
+    <h1>4-DOF Robotic Arm Inverse Kinematics &amp; Anti-Jitter Pipeline</h1>
+    <p class="sub">
+      Interactive workspace explorer for <code>arm_kinematics.h</code>, <code>v4_ik_pick_and_place.ino</code>, and <code>Robotic_arm_no_jitters.ino</code>: test closed-form 2-link planar Law of Cosines + base rotation inverse kinematics (L<sub>1</sub> = 100 mm, L<sub>eff</sub> = 80 mm, z<sub>0</sub> = 50 mm), tune the exponential moving average (EMA) anti-jitter filter, and inspect the 9-state ultrasonic pick-and-place timeline.
+    </p>
+    <div class="chips">
+      <span class="chip">L&#8321; = 100 mm &middot; L_eff = 80 mm &middot; z&#8320; = 50 mm</span>
+      <span class="chip">Workspace Annulus D &isin; [22, 171] mm</span>
+      <span class="chip">EMA Filter &alpha; &isin; [0.08, 0.30] + 2&deg;/20ms Slew</span>
+      <span class="chip">Timer1 D9 &rarr; Timer2 D3 Fix</span>
     </div>
-  </div>
+  </header>
 
-  <div class="vis-column">
+  <nav class="nav-pills" aria-label="Course pages">
+    <a class="nav-pill" href="../index.html">Master Workbench (All 5 Tabs)</a>
+    <a class="nav-pill" href="../ball-sort-fsm.html">1. Ball-Sort FSM &amp; RGB Classifier</a>
+    <a class="nav-pill active" href="../robotic-arm-ik.html">2. 4-DOF Arm IK &amp; Jitter Filter</a>
+    <a class="nav-pill" href="../mechatronics-labs.html">3. Mechatronics Labs Explorer</a>
+    <a class="nav-pill" href="https://github.com/jonnyterrero/BME-Computations-and-Visualizations/tree/main/intro%20to%20mech%20design">GitHub Source</a>
+  </nav>
+
+  <div id="robotic-arm-ik-workspace-live" class="vis-section-stack">
+    <style>
+      #robotic-arm-ik-workspace-live .ik-diagram-svg { display: block; width: 100%; height: auto; background: var(--canvas-bg); border: 1px solid var(--line); border-radius: 10px; }
+      #robotic-arm-ik-workspace-live .ik-link-l1 { fill: none; stroke: var(--blue); stroke-width: 4.5px; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+      #robotic-arm-ik-workspace-live .ik-link-l2 { fill: none; stroke: var(--orange); stroke-width: 4px; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+      #robotic-arm-ik-workspace-live .ik-link-ghost { fill: none; stroke: var(--muted-foreground); stroke-width: 2px; stroke-dasharray: 4 4; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+      #robotic-arm-ik-workspace-live .ik-guide { fill: none; stroke: var(--border); stroke-width: 1px; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
+      #robotic-arm-ik-workspace-live .ik-bound-outer { fill: none; stroke: var(--foreground); stroke-width: 1.25px; stroke-dasharray: 5 3; vector-effect: non-scaling-stroke; }
+      #robotic-arm-ik-workspace-live .ik-bound-inner { fill: none; stroke: var(--danger); stroke-width: 1.25px; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
+    </style>
+
     <div class="vis-controls">
-      <label class="vis-form-label" for="ik-alpha-range">
-        <span>EMA smoothing factor α (anti-jitter filter)</span>
-        <output id="ik-alpha-output" class="vis-form-value" for="ik-alpha-range">α = 0.08 (Polished pot mode)</output>
-        <input id="ik-alpha-range" class="vis-form-range" type="range" min="0.04" max="0.50" step="0.02" value="0.08" />
+      <label class="vis-form-label" for="ik-wpt-select">
+        <span>Autonomous waypoint preset</span>
+        <select id="ik-wpt-select" class="vis-form-select">
+          <option value="home">1. HOME / RESET (r=70, z=90, θ=0°)</option>
+          <option value="scan">2. SCAN SWEEP (r=168, z=50, θ=60°)</option>
+          <option value="approach" selected>3. APPROACH BALL (r=135, z=30, θ=60°)</option>
+          <option value="pickup">4. PICKUP / GRASP (r=135, z=0, θ=60°)</option>
+          <option value="lift">5. LIFT PAYLOAD (r=135, z=60, θ=60°)</option>
+          <option value="drop">6. DROP / TRANSFER (r=80, z=100, θ=170°)</option>
+        </select>
+      </label>
+      <label class="vis-form-label" for="ik-r-range">
+        <span>Radial reach r (mm)</span>
+        <output id="ik-r-output" class="vis-form-value" for="ik-r-range">135 mm</output>
+        <input id="ik-r-range" class="vis-form-range" type="range" min="10" max="180" step="1" value="135" />
+      </label>
+      <label class="vis-form-label" for="ik-z-range">
+        <span>Vertical height z (mm)</span>
+        <output id="ik-z-output" class="vis-form-value" for="ik-z-range">30 mm</output>
+        <input id="ik-z-range" class="vis-form-range" type="range" min="0" max="210" step="1" value="30" />
+      </label>
+      <label class="vis-form-label" for="ik-yaw-range">
+        <span>Base yaw θ_base (Pin D5)</span>
+        <output id="ik-yaw-output" class="vis-form-value" for="ik-yaw-range">60°</output>
+        <input id="ik-yaw-range" class="vis-form-range" type="range" min="0" max="180" step="1" value="60" />
       </label>
     </div>
-    <figure class="vis-chart-figure">
+
+    <div class="vis-grid">
+      <div class="vis-card vis-stat-card">
+        <div class="vis-stat-label">Chord distance D (22–171 mm)</div>
+        <div id="ik-stat-d" class="vis-stat-value">136.5 mm</div>
+      </div>
+      <div class="vis-card vis-stat-card">
+        <div class="vis-stat-label">Geometric angles (q1, q2)</div>
+        <div id="ik-stat-geo" class="vis-stat-value">+25.1°, -64.2°</div>
+      </div>
+      <div class="vis-card vis-stat-card">
+        <div class="vis-stat-label">Calibrated servos (E, F, W)</div>
+        <div id="ik-stat-servo" class="vis-stat-value">60°, 80°, 169°</div>
+      </div>
+      <div class="vis-card vis-stat-card">
+        <div class="vis-stat-label">Solver status (arm_kinematics.h)</div>
+        <div id="ik-stat-valid" class="vis-stat-value">Valid (Elbow-Up)</div>
+      </div>
+    </div>
+
+    <div class="vis-column">
       <div class="vis-chart-meta">
         <div class="vis-chart-meta-copy">
-          <h3>Anti-jitter signal conditioning and slew-rate limiter (50 Hz loop)</h3>
-          <span>Raw ADC chatter versus EMA filter and 2°/20ms slew limit</span>
+          <h3>Planar 2-link inverse kinematics and reachable annulus</h3>
+          <span>L1 = 100 mm, L_eff = 80 mm, z0 = 50 mm pivot</span>
         </div>
         <div class="vis-legend">
-          <span class="vis-legend-item"><span class="vis-swatch vis-fg"></span>Raw noisy wiper (04_pot_basic)</span>
-          <span class="vis-legend-item"><span class="vis-swatch vis-blue"></span>EMA filtered target y[k]</span>
-          <span class="vis-legend-item"><span class="vis-swatch vis-orange"></span>Slew-limited output (≤ 100°/s)</span>
+          <span class="vis-legend-item"><span class="vis-swatch vis-blue"></span>Forearm L1 (100 mm)</span>
+          <span class="vis-legend-item"><span class="vis-swatch vis-orange"></span>Wrist+Gripper L_eff (80 mm)</span>
+          <span class="vis-legend-item"><span class="vis-swatch vis-green"></span>Waypoints</span>
         </div>
       </div>
-      <svg id="ik-jitter-chart" class="vis-chart" role="img" aria-label="Comparison line chart of raw noisy potentiometer readings, EMA filtered target, and slew-rate limited servo angle"></svg>
-    </figure>
-  </div>
+      <div id="ik-ws-container">
+        <svg id="ik-ws-svg" class="ik-diagram-svg" role="img" aria-label="2D planar inverse kinematics diagram showing links L1 and L_eff inside the reachable workspace annulus"></svg>
+      </div>
+    </div>
 
-  <div class="vis-column">
-    <figure class="vis-chart-figure">
+    <div class="vis-column">
+      <div class="vis-controls" style="box-shadow:none;padding:10px 12px;">
+        <label class="vis-form-label" for="ik-alpha-range">
+          <span>EMA smoothing factor α (anti-jitter filter)</span>
+          <output id="ik-alpha-output" class="vis-form-value" for="ik-alpha-range">α = 0.08 (Polished pot mode)</output>
+          <input id="ik-alpha-range" class="vis-form-range" type="range" min="0.04" max="0.50" step="0.02" value="0.08" />
+        </label>
+      </div>
+      <figure class="vis-chart-figure">
+        <div class="vis-chart-meta">
+          <div class="vis-chart-meta-copy">
+            <h3>Anti-jitter signal conditioning and slew-rate limiter (50 Hz loop)</h3>
+            <span>Raw ADC chatter versus EMA filter and 2°/20ms slew limit</span>
+          </div>
+          <div class="vis-legend">
+            <span class="vis-legend-item"><span class="vis-swatch vis-fg"></span>Raw noisy wiper (04_pot_basic)</span>
+            <span class="vis-legend-item"><span class="vis-swatch vis-blue"></span>EMA filtered target y[k]</span>
+            <span class="vis-legend-item"><span class="vis-swatch vis-orange"></span>Slew-limited output (&le; 100°/s)</span>
+          </div>
+        </div>
+        <svg id="ik-jitter-chart" class="vis-chart" role="img" aria-label="Comparison line chart of raw noisy potentiometer readings, EMA filtered target, and slew-rate limited servo angle"></svg>
+      </figure>
+    </div>
+
+    <div class="vis-column">
+      <figure class="vis-chart-figure">
+        <div class="vis-chart-meta">
+          <div class="vis-chart-meta-copy">
+            <h3>Autonomous 9-state ultrasonic pick-and-place timeline (16.5 s cycle)</h3>
+            <span>Synchronized 4-DOF servo profiles and HC-SR04 target lock</span>
+          </div>
+          <div class="vis-legend">
+            <span class="vis-legend-item"><span class="vis-swatch vis-blue"></span>Base / Elbow (D5)</span>
+            <span class="vis-legend-item"><span class="vis-swatch vis-green"></span>Forearm (D11)</span>
+            <span class="vis-legend-item"><span class="vis-swatch vis-orange"></span>Wrist (D3)</span>
+            <span class="vis-legend-item"><span class="vis-swatch vis-purple"></span>Hand gripper (D7)</span>
+          </div>
+        </div>
+        <svg id="ik-fsm-chart" class="vis-chart" role="img" aria-label="Autonomous pick-and-place timeline showing four servo joint trajectories over 16.5 seconds"></svg>
+      </figure>
+    </div>
+
+    <div class="vis-column">
       <div class="vis-chart-meta">
         <div class="vis-chart-meta-copy">
-          <h3>Autonomous 9-state ultrasonic pick-and-place timeline (16.5 s cycle)</h3>
-          <span>Synchronized 4-DOF servo profiles and HC-SR04 target lock</span>
-        </div>
-        <div class="vis-legend">
-          <span class="vis-legend-item"><span class="vis-swatch vis-blue"></span>Base / Elbow (D5)</span>
-          <span class="vis-legend-item"><span class="vis-swatch vis-green"></span>Forearm (D11)</span>
-          <span class="vis-legend-item"><span class="vis-swatch vis-orange"></span>Wrist (D3)</span>
-          <span class="vis-legend-item"><span class="vis-swatch vis-purple"></span>Hand gripper (D7)</span>
+          <h3>High-Resolution 4-DOF Robotic Arm Engineering Figures (180 DPI)</h3>
+          <span>Rendered from visuals/robotic-arm/generate_visuals.py</span>
         </div>
       </div>
-      <svg id="ik-fsm-chart" class="vis-chart" role="img" aria-label="Autonomous pick-and-place timeline showing four servo joint trajectories over 16.5 seconds"></svg>
-    </figure>
+      <div class="fig-grid">
+        <div class="fig-card">
+          <a href="../visuals/robotic-arm/robotic_arm_ik_geometry_workspace.png" target="_blank" rel="noopener">
+            <img src="../visuals/robotic-arm/robotic_arm_ik_geometry_workspace.png" alt="Robotic Arm IK Geometry and Workspace" loading="lazy" />
+          </a>
+          <div class="cap">
+            <strong>Figure 6 — 2-Link Planar Law of Cosines &amp; Reachable Workspace Annulus</strong>
+            <code>visuals/robotic-arm/robotic_arm_ik_geometry_workspace.png</code>
+          </div>
+        </div>
+        <div class="fig-card">
+          <a href="../visuals/robotic-arm/robotic_arm_jitter_suppression_pipeline.png" target="_blank" rel="noopener">
+            <img src="../visuals/robotic-arm/robotic_arm_jitter_suppression_pipeline.png" alt="Robotic Arm Jitter Suppression Pipeline" loading="lazy" />
+          </a>
+          <div class="cap">
+            <strong>Figure 7 — Potentiometer/Joystick Anti-Jitter EMA &amp; Slew-Rate Pipeline</strong>
+            <code>visuals/robotic-arm/robotic_arm_jitter_suppression_pipeline.png</code>
+          </div>
+        </div>
+        <div class="fig-card">
+          <a href="../visuals/robotic-arm/robotic_arm_fsm_pick_and_place_timeline.png" target="_blank" rel="noopener">
+            <img src="../visuals/robotic-arm/robotic_arm_fsm_pick_and_place_timeline.png" alt="Robotic Arm Pick and Place Timeline" loading="lazy" />
+          </a>
+          <div class="cap">
+            <strong>Figure 8 — Non-Blocking 9-State Ultrasonic Pick-and-Place Timeline</strong>
+            <code>visuals/robotic-arm/robotic_arm_fsm_pick_and_place_timeline.png</code>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 
-  <script data-runtime="d3"></script>
-  <script>
-    (function () {
-      const root = document.getElementById("robotic-arm-ik-workspace-live");
-      if (!root) return;
+  <footer class="foot">
+    <span>FGCU Biomedical Engineering &middot; Intro to Mechatronic Design</span>
+    <span><a href="../../index.html">&larr; Back to All Courses</a> &middot; <a href="../index.html">Master Workbench</a></span>
+  </footer>
+</div>
 
-      const wptSelect = root.querySelector("#ik-wpt-select");
-      const rRange = root.querySelector("#ik-r-range");
-      const zRange = root.querySelector("#ik-z-range");
-      const yawRange = root.querySelector("#ik-yaw-range");
-      const rOutput = root.querySelector("#ik-r-output");
-      const zOutput = root.querySelector("#ik-z-output");
-      const yawOutput = root.querySelector("#ik-yaw-output");
+<script>
+  (function () {
+    const themeBtn = document.getElementById("themeToggle");
+    if (themeBtn) {
+      themeBtn.addEventListener("click", function () {
+        const cur = document.documentElement.getAttribute("data-theme") || "dark";
+        const next = cur === "dark" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", next);
+        themeBtn.textContent = "Theme: " + (next === "dark" ? "Dark" : "Light");
+      });
+    }
 
-      const statD = root.querySelector("#ik-stat-d");
-      const statGeo = root.querySelector("#ik-stat-geo");
-      const statServo = root.querySelector("#ik-stat-servo");
-      const statValid = root.querySelector("#ik-stat-valid");
+    const root = document.getElementById("robotic-arm-ik-workspace-live");
+    if (!root) return;
 
-      const wsContainer = root.querySelector("#ik-ws-container");
-      const wsSvg = root.querySelector("#ik-ws-svg");
+    const wptSelect = root.querySelector("#ik-wpt-select");
+    const rRange = root.querySelector("#ik-r-range");
+    const zRange = root.querySelector("#ik-z-range");
+    const yawRange = root.querySelector("#ik-yaw-range");
+    const rOutput = root.querySelector("#ik-r-output");
+    const zOutput = root.querySelector("#ik-z-output");
+    const yawOutput = root.querySelector("#ik-yaw-output");
 
-      const alphaRange = root.querySelector("#ik-alpha-range");
-      const alphaOutput = root.querySelector("#ik-alpha-output");
-      const jitterSvg = root.querySelector("#ik-jitter-chart");
-      const fsmChartSvg = root.querySelector("#ik-fsm-chart");
+    const statD = root.querySelector("#ik-stat-d");
+    const statGeo = root.querySelector("#ik-stat-geo");
+    const statServo = root.querySelector("#ik-stat-servo");
+    const statValid = root.querySelector("#ik-stat-valid");
 
-      const L1 = 100.0;
-      const L2 = 80.0;
-      const Z0 = 50.0;
-      const D_MIN = 22.0;
-      const D_MAX = 171.0;
+    const wsContainer = root.querySelector("#ik-ws-container");
+    const wsSvg = root.querySelector("#ik-ws-svg");
 
-      const waypoints = [
-        { key: "home", r: 70, z: 90, yaw: 0, label: "1. HOME (70, 90)" },
-        { key: "scan", r: 168, z: 50, yaw: 60, label: "2. SCAN (168, 50)" },
-        { key: "approach", r: 135, z: 30, yaw: 60, label: "3. APPROACH (135, 30)" },
-        { key: "pickup", r: 135, z: 0, yaw: 60, label: "4. PICKUP (135, 0)" },
-        { key: "lift", r: 135, z: 60, yaw: 60, label: "5. LIFT (135, 60)" },
-        { key: "drop", r: 80, z: 100, yaw: 170, label: "6. DROP (80, 100)" }
-      ];
+    const alphaRange = root.querySelector("#ik-alpha-range");
+    const alphaOutput = root.querySelector("#ik-alpha-output");
+    const jitterSvg = root.querySelector("#ik-jitter-chart");
+    const fsmChartSvg = root.querySelector("#ik-fsm-chart");
 
-      function solvePlanarIK(r, z, yawDeg) {
-        const zp = z - Z0;
-        const D = Math.hypot(r, zp);
-        const inAnnulus = r >= 10 && z >= 0 && D >= D_MIN && D <= D_MAX;
+    const L1 = 100.0, L2 = 80.0, Z0 = 50.0, D_MIN = 22.0, D_MAX = 171.0;
 
-        const cosQ2 = Math.max(-1, Math.min(1, (D * D - L1 * L1 - L2 * L2) / (2 * L1 * L2)));
-        const q2Mag = Math.acos(cosQ2);
-        const alpha = Math.atan2(zp, r);
+    const waypoints = [
+      { key: "home", r: 70, z: 90, yaw: 0, label: "1. HOME (70, 90)" },
+      { key: "scan", r: 168, z: 50, yaw: 60, label: "2. SCAN (168, 50)" },
+      { key: "approach", r: 135, z: 30, yaw: 60, label: "3. APPROACH (135, 30)" },
+      { key: "pickup", r: 135, z: 0, yaw: 60, label: "4. PICKUP (135, 0)" },
+      { key: "lift", r: 135, z: 60, yaw: 60, label: "5. LIFT (135, 60)" },
+      { key: "drop", r: 80, z: 100, yaw: 170, label: "6. DROP (80, 100)" }
+    ];
 
-        const q2Up = -q2Mag;
-        const betaUp = Math.atan2(L2 * Math.sin(q2Up), L1 + L2 * Math.cos(q2Up));
-        const q1Up = alpha - betaUp;
+    function solvePlanarIK(r, z, yawDeg) {
+      const zp = z - Z0;
+      const D = Math.hypot(r, zp);
+      const inAnnulus = r >= 10 && z >= 0 && D >= D_MIN && D <= D_MAX;
 
-        const q2Dn = q2Mag;
-        const betaDn = Math.atan2(L2 * Math.sin(q2Dn), L1 + L2 * Math.cos(q2Dn));
-        const q1Dn = alpha - betaDn;
+      const cosQ2 = Math.max(-1, Math.min(1, (D * D - L1 * L1 - L2 * L2) / (2 * L1 * L2)));
+      const q2Mag = Math.acos(cosQ2);
+      const alpha = Math.atan2(zp, r);
 
-        const q1UpDeg = (q1Up * 180) / Math.PI;
-        const q2UpDeg = (q2Up * 180) / Math.PI;
-        const sElbow = Math.max(0, Math.min(180, Math.round(yawDeg)));
-        const sForearm = Math.round(105.0 - q1UpDeg);
-        const sWrist = Math.round(105.0 - q2UpDeg);
+      const q2Up = -q2Mag;
+      const betaUp = Math.atan2(L2 * Math.sin(q2Up), L1 + L2 * Math.cos(q2Up));
+      const q1Up = alpha - betaUp;
 
-        const servoOk = sForearm > 0 && sForearm < 180 && sWrist > 0 && sWrist < 180;
-        const valid = inAnnulus && servoOk;
+      const q2Dn = q2Mag;
+      const betaDn = Math.atan2(L2 * Math.sin(q2Dn), L1 + L2 * Math.cos(q2Dn));
+      const q1Dn = alpha - betaDn;
 
-        const rwUp = L1 * Math.cos(q1Up);
-        const zwUp = Z0 + L1 * Math.sin(q1Up);
-        const rtUp = rwUp + L2 * Math.cos(q1Up + q2Up);
-        const ztUp = zwUp + L2 * Math.sin(q1Up + q2Up);
+      const q1UpDeg = (q1Up * 180) / Math.PI;
+      const q2UpDeg = (q2Up * 180) / Math.PI;
+      const sElbow = Math.max(0, Math.min(180, Math.round(yawDeg)));
+      const sForearm = Math.round(105.0 - q1UpDeg);
+      const sWrist = Math.round(105.0 - q2UpDeg);
 
-        const rwDn = L1 * Math.cos(q1Dn);
-        const zwDn = Z0 + L1 * Math.sin(q1Dn);
-        const rtDn = rwDn + L2 * Math.cos(q1Dn + q2Dn);
-        const ztDn = zwDn + L2 * Math.sin(q1Dn + q2Dn);
+      const servoOk = sForearm > 0 && sForearm < 180 && sWrist > 0 && sWrist < 180;
+      const valid = inAnnulus && servoOk;
 
-        return {
-          r: r,
-          z: z,
-          zp: zp,
-          D: D,
-          inAnnulus: inAnnulus,
-          servoOk: servoOk,
-          valid: valid,
-          q1Deg: q1UpDeg,
-          q2Deg: q2UpDeg,
-          sElbow: sElbow,
-          sForearm: Math.max(0, Math.min(180, sForearm)),
-          sWrist: Math.max(0, Math.min(180, sWrist)),
-          rwUp: rwUp,
-          zwUp: zwUp,
-          rtUp: rtUp,
-          ztUp: ztUp,
-          rwDn: rwDn,
-          zwDn: zwDn,
-          rtDn: rtDn,
-          ztDn: ztDn
-        };
-      }
+      const rwUp = L1 * Math.cos(q1Up), zwUp = Z0 + L1 * Math.sin(q1Up);
+      const rtUp = rwUp + L2 * Math.cos(q1Up + q2Up), ztUp = zwUp + L2 * Math.sin(q1Up + q2Up);
+      const rwDn = L1 * Math.cos(q1Dn), zwDn = Z0 + L1 * Math.sin(q1Dn);
+      const rtDn = rwDn + L2 * Math.cos(q1Dn + q2Dn), ztDn = zwDn + L2 * Math.sin(q1Dn + q2Dn);
 
-      function renderWorkspaceSvg() {
-        const width = Math.max(300, wsContainer.clientWidth || 680);
-        const height = width < 480 ? 270 : 310;
-        wsSvg.setAttribute("viewBox", "0 0 " + width + " " + height);
-        while (wsSvg.firstChild) wsSvg.removeChild(wsSvg.firstChild);
+      return {
+        r: r, z: z, zp: zp, D: D, inAnnulus: inAnnulus, servoOk: servoOk, valid: valid,
+        q1Deg: q1UpDeg, q2Deg: q2UpDeg,
+        sElbow: sElbow, sForearm: Math.max(0, Math.min(180, sForearm)), sWrist: Math.max(0, Math.min(180, sWrist)),
+        rwUp: rwUp, zwUp: zwUp, rtUp: rtUp, ztUp: ztUp, rwDn: rwDn, zwDn: zwDn, rtDn: rtDn, ztDn: ztDn
+      };
+    }
 
-        const ns = "http://www.w3.org/2000/svg";
-        const rVal = Number(rRange.value);
-        const zVal = Number(zRange.value);
-        const yawVal = Number(yawRange.value);
-        const sol = solvePlanarIK(rVal, zVal, yawVal);
+    function renderWorkspaceSvg() {
+      const width = Math.max(300, wsContainer.clientWidth || 680);
+      const height = width < 480 ? 270 : 310;
+      wsSvg.setAttribute("viewBox", "0 0 " + width + " " + height);
+      while (wsSvg.firstChild) wsSvg.removeChild(wsSvg.firstChild);
 
-        const padL = 44;
-        const padR = 20;
-        const padT = 16;
-        const padB = 32;
-        const plotW = width - padL - padR;
-        const plotH = height - padT - padB;
+      const ns = "http://www.w3.org/2000/svg";
+      const rVal = Number(rRange.value), zVal = Number(zRange.value), yawVal = Number(yawRange.value);
+      const sol = solvePlanarIK(rVal, zVal, yawVal);
 
-        const scale = Math.min(plotW / 205, plotH / 235);
-        function sx(rMm) { return padL + (rMm + 15) * scale; }
-        function sy(zMm) { return padT + plotH - (zMm + 10) * scale; }
+      const padL = 44, padR = 20, padT = 16, padB = 32;
+      const plotW = width - padL - padR, plotH = height - padT - padB;
+      const scale = Math.min(plotW / 205, plotH / 235);
+      function sx(rMm) { return padL + (rMm + 15) * scale; }
+      function sy(zMm) { return padT + plotH - (zMm + 10) * scale; }
 
-        const floorLine = document.createElementNS(ns, "line");
-        floorLine.setAttribute("x1", sx(-15).toFixed(1));
-        floorLine.setAttribute("y1", sy(0).toFixed(1));
-        floorLine.setAttribute("x2", sx(188).toFixed(1));
-        floorLine.setAttribute("y2", sy(0).toFixed(1));
-        floorLine.setAttribute("stroke", "var(--foreground)");
-        floorLine.setAttribute("stroke-width", "1.5");
-        wsSvg.appendChild(floorLine);
+      const floorLine = document.createElementNS(ns, "line");
+      floorLine.setAttribute("x1", sx(-15).toFixed(1)); floorLine.setAttribute("y1", sy(0).toFixed(1));
+      floorLine.setAttribute("x2", sx(188).toFixed(1)); floorLine.setAttribute("y2", sy(0).toFixed(1));
+      floorLine.setAttribute("stroke", "var(--foreground)"); floorLine.setAttribute("stroke-width", "1.5");
+      wsSvg.appendChild(floorLine);
 
-        const datumLine = document.createElementNS(ns, "line");
-        datumLine.setAttribute("x1", sx(0).toFixed(1));
-        datumLine.setAttribute("y1", sy(Z0).toFixed(1));
-        datumLine.setAttribute("x2", sx(185).toFixed(1));
-        datumLine.setAttribute("y2", sy(Z0).toFixed(1));
-        datumLine.setAttribute("class", "ik-guide");
-        wsSvg.appendChild(datumLine);
+      const datumLine = document.createElementNS(ns, "line");
+      datumLine.setAttribute("x1", sx(0).toFixed(1)); datumLine.setAttribute("y1", sy(Z0).toFixed(1));
+      datumLine.setAttribute("x2", sx(185).toFixed(1)); datumLine.setAttribute("y2", sy(Z0).toFixed(1));
+      datumLine.setAttribute("class", "ik-guide");
+      wsSvg.appendChild(datumLine);
 
-        function buildSemiArc(radiusMm, zMinClip) {
-          const pts = [];
-          for (let a = -85; a <= 88; a += 3) {
-            const rad = (a * Math.PI) / 180;
-            const rr = radiusMm * Math.cos(rad);
-            const zz = Math.max(zMinClip, Z0 + radiusMm * Math.sin(rad));
-            if (rr >= 10) {
-              pts.push((pts.length === 0 ? "M " : "L ") + sx(rr).toFixed(1) + " " + sy(zz).toFixed(1));
-            }
-          }
-          return pts.join(" ");
+      function buildSemiArc(radiusMm, zMinClip) {
+        const pts = [];
+        for (let a = -85; a <= 88; a += 3) {
+          const rad = (a * Math.PI) / 180;
+          const rr = radiusMm * Math.cos(rad);
+          const zz = Math.max(zMinClip, Z0 + radiusMm * Math.sin(rad));
+          if (rr >= 10) pts.push((pts.length === 0 ? "M " : "L ") + sx(rr).toFixed(1) + " " + sy(zz).toFixed(1));
         }
-
-        const outerArc = document.createElementNS(ns, "path");
-        outerArc.setAttribute("d", buildSemiArc(D_MAX, 0));
-        outerArc.setAttribute("class", "ik-bound-outer");
-        wsSvg.appendChild(outerArc);
-
-        const innerArc = document.createElementNS(ns, "path");
-        innerArc.setAttribute("d", buildSemiArc(D_MIN, 0));
-        innerArc.setAttribute("class", "ik-bound-inner");
-        wsSvg.appendChild(innerArc);
-
-        const ped = document.createElementNS(ns, "rect");
-        ped.setAttribute("x", (sx(0) - 7).toFixed(1));
-        ped.setAttribute("y", sy(Z0).toFixed(1));
-        ped.setAttribute("width", "14");
-        ped.setAttribute("height", (sy(0) - sy(Z0)).toFixed(1));
-        ped.setAttribute("rx", "3");
-        ped.setAttribute("fill", "var(--muted)");
-        ped.setAttribute("stroke", "var(--foreground)");
-        wsSvg.appendChild(ped);
-
-        waypoints.forEach(function (w) {
-          const wg = document.createElementNS(ns, "g");
-          const c = document.createElementNS(ns, "circle");
-          c.setAttribute("cx", sx(w.r).toFixed(1));
-          c.setAttribute("cy", sy(w.z).toFixed(1));
-          c.setAttribute("r", "4");
-          c.setAttribute("fill", "var(--green)");
-          c.setAttribute("stroke", "var(--background)");
-          c.setAttribute("stroke-width", "1");
-          c.setAttribute("data-tooltip-label", w.label);
-          c.setAttribute("data-tooltip-value", "θ=" + w.yaw + "°");
-          wg.appendChild(c);
-
-          if (width >= 500) {
-            const wt = document.createElementNS(ns, "text");
-            wt.setAttribute("x", (sx(w.r) + 6).toFixed(1));
-            wt.setAttribute("y", (sy(w.z) - 4).toFixed(1));
-            wt.setAttribute("class", "vis-chart-text");
-            wt.setAttribute("fill", "var(--muted-foreground)");
-            wt.textContent = w.label.split(" ")[1];
-            wg.appendChild(wt);
-          }
-          wsSvg.appendChild(wg);
-        });
-
-        const ghostPath = document.createElementNS(ns, "path");
-        ghostPath.setAttribute(
-          "d",
-          "M " + sx(0).toFixed(1) + " " + sy(Z0).toFixed(1) +
-          " L " + sx(sol.rwDn).toFixed(1) + " " + sy(sol.zwDn).toFixed(1) +
-          " L " + sx(sol.rtDn).toFixed(1) + " " + sy(sol.ztDn).toFixed(1)
-        );
-        ghostPath.setAttribute("class", "ik-link-ghost");
-        wsSvg.appendChild(ghostPath);
-
-        const chordLine = document.createElementNS(ns, "line");
-        chordLine.setAttribute("x1", sx(0).toFixed(1));
-        chordLine.setAttribute("y1", sy(Z0).toFixed(1));
-        chordLine.setAttribute("x2", sx(rVal).toFixed(1));
-        chordLine.setAttribute("y2", sy(zVal).toFixed(1));
-        chordLine.setAttribute("class", "ik-guide");
-        wsSvg.appendChild(chordLine);
-
-        const l1Line = document.createElementNS(ns, "line");
-        l1Line.setAttribute("x1", sx(0).toFixed(1));
-        l1Line.setAttribute("y1", sy(Z0).toFixed(1));
-        l1Line.setAttribute("x2", sx(sol.rwUp).toFixed(1));
-        l1Line.setAttribute("y2", sy(sol.zwUp).toFixed(1));
-        l1Line.setAttribute("class", "ik-link-l1");
-        wsSvg.appendChild(l1Line);
-
-        const l2Line = document.createElementNS(ns, "line");
-        l2Line.setAttribute("x1", sx(sol.rwUp).toFixed(1));
-        l2Line.setAttribute("y1", sy(sol.zwUp).toFixed(1));
-        l2Line.setAttribute("x2", sx(sol.rtUp).toFixed(1));
-        l2Line.setAttribute("y2", sy(sol.ztUp).toFixed(1));
-        l2Line.setAttribute("class", "ik-link-l2");
-        wsSvg.appendChild(l2Line);
-
-        const joints = [
-          { x: sx(0), y: sy(Z0), r: 6, fill: "var(--card)" },
-          { x: sx(sol.rwUp), y: sy(sol.zwUp), r: 5.5, fill: "var(--blue)" },
-          { x: sx(sol.rtUp), y: sy(sol.ztUp), r: 6, fill: sol.valid ? "var(--orange)" : "var(--danger)" }
-        ];
-        joints.forEach(function (j) {
-          const jc = document.createElementNS(ns, "circle");
-          jc.setAttribute("cx", j.x.toFixed(1));
-          jc.setAttribute("cy", j.y.toFixed(1));
-          jc.setAttribute("r", String(j.r));
-          jc.setAttribute("fill", j.fill);
-          jc.setAttribute("stroke", "var(--foreground)");
-          jc.setAttribute("stroke-width", "1.5");
-          wsSvg.appendChild(jc);
-        });
-
-        const tipLbl = document.createElementNS(ns, "text");
-        tipLbl.setAttribute("x", Math.min(width - 95, sx(rVal) + 10).toFixed(1));
-        tipLbl.setAttribute("y", Math.max(18, sy(zVal) - 8).toFixed(1));
-        tipLbl.setAttribute("class", "vis-chart-text");
-        tipLbl.setAttribute("fill", "var(--foreground)");
-        tipLbl.textContent = "(" + rVal + ", " + zVal + " mm)";
-        wsSvg.appendChild(tipLbl);
-
-        const floorLbl = document.createElementNS(ns, "text");
-        floorLbl.setAttribute("x", sx(185).toFixed(1));
-        floorLbl.setAttribute("y", (sy(0) + 18).toFixed(1));
-        floorLbl.setAttribute("text-anchor", "end");
-        floorLbl.setAttribute("class", "vis-chart-text");
-        floorLbl.setAttribute("fill", "var(--muted-foreground)");
-        floorLbl.textContent = "Table surface z = 0 mm | D_max = 171 mm";
-        wsSvg.appendChild(floorLbl);
+        return pts.join(" ");
       }
 
-      function updateIK() {
-        const rVal = Number(rRange.value);
-        const zVal = Number(zRange.value);
-        const yawVal = Number(yawRange.value);
+      const outerArc = document.createElementNS(ns, "path");
+      outerArc.setAttribute("d", buildSemiArc(D_MAX, 0)); outerArc.setAttribute("class", "ik-bound-outer");
+      wsSvg.appendChild(outerArc);
 
-        rOutput.textContent = rVal + " mm";
-        zOutput.textContent = zVal + " mm";
-        yawOutput.textContent = yawVal + "°";
+      const innerArc = document.createElementNS(ns, "path");
+      innerArc.setAttribute("d", buildSemiArc(D_MIN, 0)); innerArc.setAttribute("class", "ik-bound-inner");
+      wsSvg.appendChild(innerArc);
 
-        const sol = solvePlanarIK(rVal, zVal, yawVal);
-        statD.textContent = sol.D.toFixed(1) + " mm";
-        statGeo.textContent = (sol.q1Deg >= 0 ? "+" : "") + sol.q1Deg.toFixed(1) + "°, " + sol.q2Deg.toFixed(1) + "°";
-        statServo.textContent = sol.sElbow + "°, " + sol.sForearm + "°, " + sol.sWrist + "°";
-        if (sol.valid) {
-          statValid.textContent = "Valid (Elbow-Up)";
-        } else if (!sol.inAnnulus) {
-          statValid.textContent = "Out of reach → v3 fallback";
-        } else {
-          statValid.textContent = "Servo clamp → v3 fallback";
+      const ped = document.createElementNS(ns, "rect");
+      ped.setAttribute("x", (sx(0) - 7).toFixed(1)); ped.setAttribute("y", sy(Z0).toFixed(1));
+      ped.setAttribute("width", "14"); ped.setAttribute("height", (sy(0) - sy(Z0)).toFixed(1));
+      ped.setAttribute("rx", "3"); ped.setAttribute("fill", "var(--muted)"); ped.setAttribute("stroke", "var(--foreground)");
+      wsSvg.appendChild(ped);
+
+      waypoints.forEach(function (w) {
+        const wg = document.createElementNS(ns, "g");
+        const c = document.createElementNS(ns, "circle");
+        c.setAttribute("cx", sx(w.r).toFixed(1)); c.setAttribute("cy", sy(w.z).toFixed(1));
+        c.setAttribute("r", "4"); c.setAttribute("fill", "var(--green)");
+        c.setAttribute("stroke", "var(--background)"); c.setAttribute("stroke-width", "1");
+        wg.appendChild(c);
+        if (width >= 500) {
+          const wt = document.createElementNS(ns, "text");
+          wt.setAttribute("x", (sx(w.r) + 6).toFixed(1)); wt.setAttribute("y", (sy(w.z) - 4).toFixed(1));
+          wt.setAttribute("class", "vis-chart-text"); wt.setAttribute("fill", "var(--muted-foreground)");
+          wt.textContent = w.label.split(" ")[1];
+          wg.appendChild(wt);
         }
-
-        renderWorkspaceSvg();
-      }
-
-      wptSelect.addEventListener("change", function () {
-        const found = waypoints.find(function (w) { return w.key === wptSelect.value; });
-        if (!found) return;
-        rRange.value = String(found.r);
-        zRange.value = String(found.z);
-        yawRange.value = String(found.yaw);
-        updateIK();
+        wsSvg.appendChild(wg);
       });
 
-      rRange.addEventListener("input", updateIK);
-      zRange.addEventListener("input", updateIK);
-      yawRange.addEventListener("input", updateIK);
+      const ghostPath = document.createElementNS(ns, "path");
+      ghostPath.setAttribute("d", "M " + sx(0).toFixed(1) + " " + sy(Z0).toFixed(1) + " L " + sx(sol.rwDn).toFixed(1) + " " + sy(sol.zwDn).toFixed(1) + " L " + sx(sol.rtDn).toFixed(1) + " " + sy(sol.ztDn).toFixed(1));
+      ghostPath.setAttribute("class", "ik-link-ghost");
+      wsSvg.appendChild(ghostPath);
 
-      if (typeof ResizeObserver !== "undefined") {
-        const ro = new ResizeObserver(function () {
-          renderWorkspaceSvg();
-        });
-        ro.observe(wsContainer);
-      }
+      const chordLine = document.createElementNS(ns, "line");
+      chordLine.setAttribute("x1", sx(0).toFixed(1)); chordLine.setAttribute("y1", sy(Z0).toFixed(1));
+      chordLine.setAttribute("x2", sx(rVal).toFixed(1)); chordLine.setAttribute("y2", sy(zVal).toFixed(1));
+      chordLine.setAttribute("class", "ik-guide");
+      wsSvg.appendChild(chordLine);
 
-      const dt = 0.04;
-      const sampleCount = 151;
-      const rawSamples = [];
-      for (let i = 0; i < sampleCount; i++) {
-        const t = +(i * dt).toFixed(2);
-        const base = t < 0.8 ? 90 : (t < 3.2 ? 155 : 35);
-        const noise = 4.2 * Math.sin(i * 1.9) + 3.1 * Math.cos(i * 3.7) + (i % 11 === 0 ? 11.5 : 0);
-        rawSamples.push({ t: t, base: base, raw: Math.max(15, Math.min(165, base + noise)) });
-      }
+      const l1Line = document.createElementNS(ns, "line");
+      l1Line.setAttribute("x1", sx(0).toFixed(1)); l1Line.setAttribute("y1", sy(Z0).toFixed(1));
+      l1Line.setAttribute("x2", sx(sol.rwUp).toFixed(1)); l1Line.setAttribute("y2", sy(sol.zwUp).toFixed(1));
+      l1Line.setAttribute("class", "ik-link-l1");
+      wsSvg.appendChild(l1Line);
 
-      function computeFilteredSeries(alpha) {
-        let ema = 90;
-        let slew = 90;
-        return rawSamples.map(function (s, idx) {
-          if (idx === 0) {
-            return { t: s.t, raw: s.raw, ema: ema, slew: slew };
-          }
-          ema = alpha * s.raw + (1 - alpha) * ema;
-          const err = ema - slew;
-          if (Math.abs(err) >= 2.0) {
-            const maxStep = 4.0;
-            const delta = Math.max(-maxStep, Math.min(maxStep, err));
-            slew = Math.max(15, Math.min(165, slew + delta));
-          }
-          return { t: s.t, raw: s.raw, ema: ema, slew: slew };
-        });
-      }
+      const l2Line = document.createElementNS(ns, "line");
+      l2Line.setAttribute("x1", sx(sol.rwUp).toFixed(1)); l2Line.setAttribute("y1", sy(sol.zwUp).toFixed(1));
+      l2Line.setAttribute("x2", sx(sol.rtUp).toFixed(1)); l2Line.setAttribute("y2", sy(sol.ztUp).toFixed(1));
+      l2Line.setAttribute("class", "ik-link-l2");
+      wsSvg.appendChild(l2Line);
 
-      let redrawJitter = null;
-      chart.draw(jitterSvg, function (size) {
-        redrawJitter = function () {
-          if (!size.width || !size.height) return;
-          const alpha = Number(alphaRange.value);
-          const seriesData = computeFilteredSeries(alpha);
-
-          const svg = d3.select(jitterSvg);
-          svg.selectAll("*").remove();
-
-          const x = d3.scaleLinear().domain([0, 6.0]);
-          const y = d3.scaleLinear().domain([15, 175]);
-
-          const frame = chart.frame(jitterSvg, {
-            x: x,
-            y: y,
-            xTicks: size.width < 460 ? 4 : 6,
-            xFormat: function (d) { return d.toFixed(1) + "s"; },
-            yTicks: 5,
-            yFormat: function (d) { return Math.round(d) + "°"; },
-            xLabel: "Time (s) at 50 Hz control loop",
-            yLabel: "Servo angle (deg)",
-            yGrid: true
-          });
-          if (!frame) return;
-
-          const lines = [
-            { key: "raw", cls: "vis-line vis-data-series vis-fg" },
-            { key: "ema", cls: "vis-line vis-data-series vis-blue" },
-            { key: "slew", cls: "vis-line vis-data-series vis-orange" }
-          ];
-
-          lines.forEach(function (spec) {
-            const lineGen = d3.line()
-              .x(function (d) { return frame.x(d.t); })
-              .y(function (d) { return frame.y(d[spec.key]); });
-
-            svg.append("path")
-              .datum(seriesData)
-              .attr("class", spec.cls)
-              .attr("d", lineGen);
-          });
-        };
-        redrawJitter();
+      [
+        { x: sx(0), y: sy(Z0), r: 6, fill: "var(--card)" },
+        { x: sx(sol.rwUp), y: sy(sol.zwUp), r: 5.5, fill: "var(--blue)" },
+        { x: sx(sol.rtUp), y: sy(sol.ztUp), r: 6, fill: sol.valid ? "var(--orange)" : "var(--danger)" }
+      ].forEach(function (j) {
+        const jc = document.createElementNS(ns, "circle");
+        jc.setAttribute("cx", j.x.toFixed(1)); jc.setAttribute("cy", j.y.toFixed(1));
+        jc.setAttribute("r", String(j.r)); jc.setAttribute("fill", j.fill);
+        jc.setAttribute("stroke", "var(--foreground)"); jc.setAttribute("stroke-width", "1.5");
+        wsSvg.appendChild(jc);
       });
 
-      alphaRange.addEventListener("input", function () {
-        const a = Number(alphaRange.value);
-        const modeNote = Math.abs(a - 0.08) < 0.015 ? " (Polished pot mode)" : (Math.abs(a - 0.30) < 0.015 ? " (Joystick no-jitter mode)" : "");
-        alphaOutput.textContent = "α = " + a.toFixed(2) + modeNote;
-        if (redrawJitter) redrawJitter();
+      const tipLbl = document.createElementNS(ns, "text");
+      tipLbl.setAttribute("x", Math.min(width - 95, sx(rVal) + 10).toFixed(1));
+      tipLbl.setAttribute("y", Math.max(18, sy(zVal) - 8).toFixed(1));
+      tipLbl.setAttribute("class", "vis-chart-text"); tipLbl.setAttribute("fill", "var(--foreground)");
+      tipLbl.textContent = "(" + rVal + ", " + zVal + " mm)";
+      wsSvg.appendChild(tipLbl);
+
+      const floorLbl = document.createElementNS(ns, "text");
+      floorLbl.setAttribute("x", sx(185).toFixed(1)); floorLbl.setAttribute("y", (sy(0) + 18).toFixed(1));
+      floorLbl.setAttribute("text-anchor", "end"); floorLbl.setAttribute("class", "vis-chart-text");
+      floorLbl.setAttribute("fill", "var(--muted-foreground)");
+      floorLbl.textContent = "Table surface z = 0 mm | D_max = 171 mm";
+      wsSvg.appendChild(floorLbl);
+    }
+
+    function updateIK() {
+      const rVal = Number(rRange.value), zVal = Number(zRange.value), yawVal = Number(yawRange.value);
+      rOutput.textContent = rVal + " mm"; zOutput.textContent = zVal + " mm"; yawOutput.textContent = yawVal + "°";
+
+      const sol = solvePlanarIK(rVal, zVal, yawVal);
+      statD.textContent = sol.D.toFixed(1) + " mm";
+      statGeo.textContent = (sol.q1Deg >= 0 ? "+" : "") + sol.q1Deg.toFixed(1) + "°, " + sol.q2Deg.toFixed(1) + "°";
+      statServo.textContent = sol.sElbow + "°, " + sol.sForearm + "°, " + sol.sWrist + "°";
+      statValid.textContent = sol.valid ? "Valid (Elbow-Up)" : (!sol.inAnnulus ? "Out of reach → v3 fallback" : "Servo clamp → v3 fallback");
+      renderWorkspaceSvg();
+    }
+
+    wptSelect.addEventListener("change", function () {
+      const found = waypoints.find(function (w) { return w.key === wptSelect.value; });
+      if (!found) return;
+      rRange.value = String(found.r); zRange.value = String(found.z); yawRange.value = String(found.yaw);
+      updateIK();
+    });
+    rRange.addEventListener("input", updateIK);
+    zRange.addEventListener("input", updateIK);
+    yawRange.addEventListener("input", updateIK);
+    window.addEventListener("resize", renderWorkspaceSvg);
+
+    const dt = 0.04, sampleCount = 151, rawSamples = [];
+    for (let i = 0; i < sampleCount; i++) {
+      const t = +(i * dt).toFixed(2);
+      const base = t < 0.8 ? 90 : (t < 3.2 ? 155 : 35);
+      const noise = 4.2 * Math.sin(i * 1.9) + 3.1 * Math.cos(i * 3.7) + (i % 11 === 0 ? 11.5 : 0);
+      rawSamples.push({ t: t, base: base, raw: Math.max(15, Math.min(165, base + noise)) });
+    }
+
+    function computeFilteredSeries(alpha) {
+      let ema = 90, slew = 90;
+      return rawSamples.map(function (s, idx) {
+        if (idx === 0) return { t: s.t, raw: s.raw, ema: ema, slew: slew };
+        ema = alpha * s.raw + (1 - alpha) * ema;
+        const err = ema - slew;
+        if (Math.abs(err) >= 2.0) {
+          const delta = Math.max(-4.0, Math.min(4.0, err));
+          slew = Math.max(15, Math.min(165, slew + delta));
+        }
+        return { t: s.t, raw: s.raw, ema: ema, slew: slew };
       });
+    }
 
-      const fsmKnots = [
-        { t: 0.0, elbow: 0, forearm: 45, wrist: 150, hand: 0 },
-        { t: 2.6, elbow: 60, forearm: 45, wrist: 150, hand: 0 },
-        { t: 3.8, elbow: 60, forearm: 45, wrist: 150, hand: 0 },
-        { t: 5.2, elbow: 60, forearm: 45, wrist: 150, hand: 0 },
-        { t: 6.6, elbow: 60, forearm: 105, wrist: 60, hand: 0 },
-        { t: 7.0, elbow: 60, forearm: 105, wrist: 60, hand: 0 },
-        { t: 7.7, elbow: 60, forearm: 105, wrist: 60, hand: 90 },
-        { t: 8.2, elbow: 60, forearm: 105, wrist: 60, hand: 90 },
-        { t: 9.5, elbow: 60, forearm: 45, wrist: 150, hand: 90 },
-        { t: 10.0, elbow: 60, forearm: 45, wrist: 150, hand: 90 },
-        { t: 11.8, elbow: 180, forearm: 45, wrist: 150, hand: 90 },
-        { t: 12.3, elbow: 180, forearm: 45, wrist: 90, hand: 90 },
-        { t: 12.8, elbow: 180, forearm: 45, wrist: 90, hand: 90 },
-        { t: 13.4, elbow: 180, forearm: 45, wrist: 90, hand: 0 },
-        { t: 14.0, elbow: 180, forearm: 45, wrist: 90, hand: 0 },
-        { t: 15.2, elbow: 60, forearm: 45, wrist: 150, hand: 0 },
-        { t: 16.5, elbow: 0, forearm: 45, wrist: 150, hand: 0 }
-      ];
-
-      chart.draw(fsmChartSvg, function (size) {
+    let redrawJitter = null;
+    chart.draw(jitterSvg, function (size) {
+      redrawJitter = function () {
         if (!size.width || !size.height) return;
-        const svg = d3.select(fsmChartSvg);
+        const alpha = Number(alphaRange.value);
+        const seriesData = computeFilteredSeries(alpha);
+
+        const svg = d3.select(jitterSvg);
         svg.selectAll("*").remove();
 
-        const x = d3.scaleLinear().domain([0, 16.5]);
-        const y = d3.scaleLinear().domain([0, 185]);
+        const x = d3.scaleLinear().domain([0, 6.0]);
+        const y = d3.scaleLinear().domain([15, 175]);
 
-        const frame = chart.frame(fsmChartSvg, {
-          x: x,
-          y: y,
-          xTicks: size.width < 460 ? 5 : 8,
+        const frame = chart.frame(jitterSvg, {
+          x: x, y: y, xTicks: size.width < 460 ? 4 : 6,
           xFormat: function (d) { return d.toFixed(1) + "s"; },
-          yTicks: 5,
-          yFormat: function (d) { return Math.round(d) + "°"; },
-          xLabel: "Autonomous cycle time (s) across 9 FSM states",
-          yLabel: "Servo angle (deg)",
-          yGrid: true
+          yTicks: 5, yFormat: function (d) { return Math.round(d) + "°"; },
+          xLabel: "Time (s) at 50 Hz control loop", yLabel: "Servo angle (deg)", yGrid: true
         });
         if (!frame) return;
 
-        const boundaries = [2.6, 3.8, 5.2, 7.0, 8.2, 10.0, 12.8, 14.0];
-        boundaries.forEach(function (bt) {
-          svg.append("line")
-            .attr("class", "vis-reference-guide")
-            .attr("x1", frame.x(bt))
-            .attr("x2", frame.x(bt))
-            .attr("y1", frame.y0)
-            .attr("y2", frame.y1);
+        [
+          { key: "raw", cls: "vis-line vis-data-series vis-fg" },
+          { key: "ema", cls: "vis-line vis-data-series vis-blue" },
+          { key: "slew", cls: "vis-line vis-data-series vis-orange" }
+        ].forEach(function (spec) {
+          const lineGen = d3.line().x(function (d) { return frame.x(d.t); }).y(function (d) { return frame.y(d[spec.key]); });
+          svg.append("path").datum(seriesData).attr("class", spec.cls).attr("d", lineGen);
         });
+      };
+      redrawJitter();
+    });
 
-        const seriesSpecs = [
-          { key: "elbow", label: "Base / Elbow (D5)", tone: "vis-blue" },
-          { key: "forearm", label: "Forearm (D11)", tone: "vis-green" },
-          { key: "wrist", label: "Wrist (D3)", tone: "vis-orange" },
-          { key: "hand", label: "Hand gripper (D7)", tone: "vis-purple" }
-        ];
+    alphaRange.addEventListener("input", function () {
+      const a = Number(alphaRange.value);
+      const modeNote = Math.abs(a - 0.08) < 0.015 ? " (Polished pot mode)" : (Math.abs(a - 0.30) < 0.015 ? " (Joystick no-jitter mode)" : "");
+      alphaOutput.textContent = "α = " + a.toFixed(2) + modeNote;
+      if (redrawJitter) redrawJitter();
+    });
 
-        seriesSpecs.forEach(function (spec) {
-          const lineGen = d3.line()
-            .x(function (d) { return frame.x(d.t); })
-            .y(function (d) { return frame.y(d[spec.key]); });
+    const fsmKnots = [
+      { t: 0.0, elbow: 0, forearm: 45, wrist: 150, hand: 0 },
+      { t: 2.6, elbow: 60, forearm: 45, wrist: 150, hand: 0 },
+      { t: 3.8, elbow: 60, forearm: 45, wrist: 150, hand: 0 },
+      { t: 5.2, elbow: 60, forearm: 45, wrist: 150, hand: 0 },
+      { t: 6.6, elbow: 60, forearm: 105, wrist: 60, hand: 0 },
+      { t: 7.0, elbow: 60, forearm: 105, wrist: 60, hand: 0 },
+      { t: 7.7, elbow: 60, forearm: 105, wrist: 60, hand: 90 },
+      { t: 8.2, elbow: 60, forearm: 105, wrist: 60, hand: 90 },
+      { t: 9.5, elbow: 60, forearm: 45, wrist: 150, hand: 90 },
+      { t: 10.0, elbow: 60, forearm: 45, wrist: 150, hand: 90 },
+      { t: 11.8, elbow: 180, forearm: 45, wrist: 150, hand: 90 },
+      { t: 12.3, elbow: 180, forearm: 45, wrist: 90, hand: 90 },
+      { t: 12.8, elbow: 180, forearm: 45, wrist: 90, hand: 90 },
+      { t: 13.4, elbow: 180, forearm: 45, wrist: 90, hand: 0 },
+      { t: 14.0, elbow: 180, forearm: 45, wrist: 90, hand: 0 },
+      { t: 15.2, elbow: 60, forearm: 45, wrist: 150, hand: 0 },
+      { t: 16.5, elbow: 0, forearm: 45, wrist: 150, hand: 0 }
+    ];
 
-          svg.append("path")
-            .datum(fsmKnots)
-            .attr("class", "vis-line vis-data-series " + spec.tone)
-            .attr("d", lineGen);
+    chart.draw(fsmChartSvg, function (size) {
+      if (!size.width || !size.height) return;
+      const svg = d3.select(fsmChartSvg);
+      svg.selectAll("*").remove();
 
-          svg.selectAll(".fsm-pt-" + spec.key)
-            .data(fsmKnots)
-            .enter()
-            .append("circle")
-            .attr("class", "vis-mark " + spec.tone)
-            .attr("cx", function (d) { return frame.x(d.t); })
-            .attr("cy", function (d) { return frame.y(d[spec.key]); })
-            .attr("r", 3.5)
-            .attr("data-tooltip-label", function (d) { return spec.label + " @ " + d.t.toFixed(1) + "s"; })
-            .attr("data-tooltip-value", function (d) { return Math.round(d[spec.key]) + "°"; });
-        });
+      const x = d3.scaleLinear().domain([0, 16.5]);
+      const y = d3.scaleLinear().domain([0, 185]);
+
+      const frame = chart.frame(fsmChartSvg, {
+        x: x, y: y, xTicks: size.width < 460 ? 5 : 8,
+        xFormat: function (d) { return d.toFixed(1) + "s"; },
+        yTicks: 5, yFormat: function (d) { return Math.round(d) + "°"; },
+        xLabel: "Autonomous cycle time (s) across 9 FSM states", yLabel: "Servo angle (deg)", yGrid: true
+      });
+      if (!frame) return;
+
+      [2.6, 3.8, 5.2, 7.0, 8.2, 10.0, 12.8, 14.0].forEach(function (bt) {
+        svg.append("line").attr("class", "vis-reference-guide")
+          .attr("x1", frame.x(bt)).attr("x2", frame.x(bt)).attr("y1", frame.y0).attr("y2", frame.y1);
       });
 
-      updateIK();
-    })();
-  </script>
-</div>
+      [
+        { key: "elbow", label: "Base / Elbow (D5)", tone: "vis-blue" },
+        { key: "forearm", label: "Forearm (D11)", tone: "vis-green" },
+        { key: "wrist", label: "Wrist (D3)", tone: "vis-orange" },
+        { key: "hand", label: "Hand gripper (D7)", tone: "vis-purple" }
+      ].forEach(function (spec) {
+        const lineGen = d3.line().x(function (d) { return frame.x(d.t); }).y(function (d) { return frame.y(d[spec.key]); });
+        svg.append("path").datum(fsmKnots).attr("class", "vis-line vis-data-series " + spec.tone).attr("d", lineGen);
+        svg.selectAll(".fsm-pt-" + spec.key).data(fsmKnots).enter().append("circle")
+          .attr("class", "vis-mark " + spec.tone)
+          .attr("cx", function (d) { return frame.x(d.t); }).attr("cy", function (d) { return frame.y(d[spec.key]); }).attr("r", 3.5);
+      });
+    });
+
+    updateIK();
+  })();
+</script>
+</body>
+</html>
